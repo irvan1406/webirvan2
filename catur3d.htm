@@ -1382,8 +1382,9 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x0b1e33);
 scene.fog=new THREE.Fog(0x0b1e33,18,34);
 const camera=new THREE.PerspectiveCamera(42,1,0.1,100);
-let camTheta=0,camPhi=0.92,camDist=11.5,camThetaT=0,camPhiT=0.92,camDistT=11.5;
-function resetCamera(){camThetaT=flipped?Math.PI:0;camPhiT=0.92;camDistT=11.5}
+function defaultDist(){const a=wrap.clientWidth/Math.max(1,wrap.clientHeight);return a<0.75?16.5:a<1?13.5:11.5}
+let camTheta=0,camPhi=0.95,camDist=16.5,camThetaT=0,camPhiT=0.95,camDistT=16.5;
+function resetCamera(){camThetaT=flipped?Math.PI:0;camPhiT=0.95;camDistT=defaultDist()}
 function applyCamera(){
  camTheta+=(camThetaT-camTheta)*0.14;camPhi+=(camPhiT-camPhi)*0.14;camDist+=(camDistT-camDist)*0.16;
  camera.position.set(camDist*Math.sin(camPhi)*Math.sin(camTheta),camDist*Math.cos(camPhi),camDist*Math.sin(camPhi)*Math.cos(camTheta));
@@ -1627,7 +1628,7 @@ canvas.addEventListener('pointermove',e=>{
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pointers.size===2){
   const p=[...pointers.values()];const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
-  if(pinchDist>0)camDistT=Math.max(6,Math.min(18,camDistT*pinchDist/d));
+  if(pinchDist>0)camDistT=Math.max(6,Math.min(22,camDistT*pinchDist/d));
   pinchDist=d;return;
  }
  if(downInfo&&Math.hypot(e.clientX-downInfo.x,e.clientY-downInfo.y)>8)downInfo.moved=true;
@@ -1644,7 +1645,7 @@ function endPointer(e){
 }
 canvas.addEventListener('pointerup',endPointer);
 canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(pointers.size===0)downInfo=null});
-canvas.addEventListener('wheel',e=>{e.preventDefault();camDistT=Math.max(6,Math.min(18,camDistT*(e.deltaY>0?1.1:0.9)))},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();camDistT=Math.max(6,Math.min(22,camDistT*(e.deltaY>0?1.1:0.9)))},{passive:false});
 $('camBtn').onclick=()=>resetCamera();
 
 function newGame(){
@@ -1682,10 +1683,11 @@ function resize(){
 addEventListener('resize',resize);resize();
 function loop(){requestAnimationFrame(loop);applyCamera();renderer.render(scene,camera)}
 if(load()){legalCache=E.legalMoves(state)}else legalCache=E.legalMoves(state);
+camDist=camDistT=defaultDist();
 if(flipped)camTheta=camThetaT=Math.PI;
 render();loop();maybeCpu();
 /* hook uji otomatis */
 window.__catur3d={E,getState:()=>state,tap:tapSquare,cam:()=>({theta:camThetaT,phi:camPhiT,dist:camDistT}),
  orbit:(dth,dph)=>{camThetaT+=dth;camPhiT=Math.max(0.25,Math.min(Math.PI/2-0.12,camPhiT+dph))},
- zoom:f=>{camDistT=Math.max(6,Math.min(18,camDistT*f))},sans:()=>sans.slice()};
+ zoom:f=>{camDistT=Math.max(6,Math.min(22,camDistT*f))},sans:()=>sans.slice()};
 </script></body></html>
