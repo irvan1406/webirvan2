@@ -35,6 +35,42 @@ a{color:#ffd977;font-weight:700}
 .promoRow{display:flex;gap:8px;margin-top:14px}
 .promoRow button{padding:8px;background:#ecd7ae}
 .promoRow img{width:56px;height:56px;object-fit:contain}
+
+/* ===== polish animasi (skill emil-design-eng + transitions-dev) ===== */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-inout:cubic-bezier(.77,0,.175,1)}
+button{transition:transform 160ms var(--ease-out),background-color 180ms ease,color 180ms ease,box-shadow 180ms ease}
+button:active{transform:scale(.97)}
+select{transition:border-color 180ms ease,transform 160ms var(--ease-out)}
+select:active{transform:scale(.98)}
+@media(hover:hover) and (pointer:fine){button:hover{filter:brightness(1.08)}}
+.modeRow{position:relative}
+.modeRow button{position:relative;z-index:1;background:transparent}
+.modeRow button.on{background:transparent}
+#tabInk{position:absolute;top:0;left:0;height:100%;border-radius:14px;background:linear-gradient(180deg,#ffd977,#e9b949);box-shadow:0 4px 14px #0006;transition:transform 300ms var(--ease-out),width 300ms var(--ease-out);z-index:0;pointer-events:none}
+#status{transition:opacity 180ms ease}
+.captured img{animation:capPop 260ms var(--ease-out) both}
+@keyframes capPop{from{opacity:0;transform:scale(.6) translateY(4px)}}
+#moves span.cur{animation:curPop 240ms var(--ease-out)}
+@keyframes curPop{from{transform:scale(.85)}}
+.modal.show{animation:backdropIn 220ms ease both}
+@keyframes backdropIn{from{background:transparent}}
+.modal.show .card{animation:cardIn 300ms var(--ease-out) both}
+@keyframes cardIn{from{opacity:0;transform:scale(.95) translateY(10px)}}
+.promoRow button{animation:promoPop 300ms var(--ease-out) both}
+.promoRow button:nth-child(2){animation-delay:40ms}
+.promoRow button:nth-child(3){animation-delay:80ms}
+.promoRow button:nth-child(4){animation-delay:120ms}
+@keyframes promoPop{from{opacity:0;transform:scale(.85) translateY(8px)}}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px) scale(.98);opacity:0;pointer-events:none;z-index:90;background:#123f3a;color:#ffe9b0;border:1px solid #ffd97788;border-radius:14px;padding:12px 18px;font-weight:800;box-shadow:0 12px 30px #000a;transition:opacity 240ms var(--ease-out),transform 240ms var(--ease-out)}
+#toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.think,#status .think{animation:pulse 1.1s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+#glWrap{transition:box-shadow 300ms ease}
+.hint{animation:hintIn 500ms var(--ease-out) 250ms both}
+@keyframes hintIn{from{opacity:0;transform:translateY(8px)}}
 </style></head><body>
 <div class="wrap">
 <h1>♞ CATUR 3D IRVAN</h1>
@@ -1586,7 +1622,7 @@ function rebuildMarks(){
 }
 function render(){
  $('status').innerHTML=statusText();
- $('modeCpu').classList.toggle('on',mode==='cpu');$('mode2p').classList.toggle('on',mode==='2p');
+ $('modeCpu').classList.toggle('on',mode==='cpu');$('mode2p').classList.toggle('on',mode==='2p');if(window.__moveInk)requestAnimationFrame(__moveInk);
  $('diffSel').value=String(diff);
  if(!animating)rebuildPieces();
  rebuildMarks();
@@ -1616,13 +1652,14 @@ function animateMove(move,done){
    const rc=move.to.c===6?7:0,rd=move.to.c===6?5:3;
    rookG=pieceMeshes[move.from.r+','+rc];rookA=sqPos(move.from.r,rc);rookB=sqPos(move.from.r,rd);
  }
- const t0=performance.now(),dur=380;
+ const dist=Math.hypot(move.to.r-move.from.r,move.to.c-move.from.c);
+ const t0=performance.now(),dur=REDUCED?0:Math.min(460,270+45*dist);
  function step(now){
-  const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  const k=dur?Math.min(1,(now-t0)/dur):1,e=1-Math.pow(1-k,3);
   g.position.x=a.x+(b.x-a.x)*e;g.position.z=a.z+(b.z-a.z)*e;
-  g.position.y=Math.sin(k*Math.PI)*0.55;
+  g.position.y=Math.sin(k*Math.PI)*(REDUCED?0:0.55);
   if(rookG){rookG.position.x=rookA.x+(rookB.x-rookA.x)*e;rookG.position.z=rookA.z+(rookB.z-rookA.z)*e;rookG.position.y=Math.sin(k*Math.PI)*0.4;}
-  if(capG)capG.scale.setScalar(Math.max(0.01,1-k));
+  if(capG){capG.scale.setScalar(Math.max(0.01,1-e));capG.position.y=-0.35*e;}
   if(k<1)requestAnimationFrame(step);
   else{animating=false;done();}
  }
@@ -1663,7 +1700,7 @@ function cpuMove(){
   worker.postMessage({fen:E.toFEN(state),keys:state.historyKeys,depth});
  }else setTimeout(()=>finish(null),30);
 }
-function maybeCpu(){if(mode==='cpu'&&!gameOver&&state.turn!==human&&!thinking)setTimeout(cpuMove,300)}
+function maybeCpu(){if(mode==='cpu'&&!gameOver&&state.turn!==human&&!thinking)setTimeout(cpuMove,REDUCED?300:420)}
 function tryMoveTo(r,c){
  if(!selected)return false;
  const cand=legalCache.filter(m=>m.from.r===selected.r&&m.from.c===selected.c&&m.to.r===r&&m.to.c===c);
@@ -1754,7 +1791,7 @@ $('undoBtn').onclick=()=>{
  $('resultModal').classList.remove('show');render();
 };
 function pgn(){let s='';sans.forEach((x,i)=>{if(i%2===0)s+=(i/2+1)+'. ';s+=x+' '});return s.trim()}
-async function copyText(t,btn){try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent='Tersalin ✓';setTimeout(()=>btn.textContent=o,1400)}catch(e){prompt('Salin manual:',t)}}
+async function copyText(t,btn){try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent='Tersalin ✓';if(window.__toast)__toast('Tersalin ✓');setTimeout(()=>btn.textContent=o,1400)}catch(e){prompt('Salin manual:',t)}}
 $('pgnBtn').onclick=e=>copyText(pgn()||'(belum ada langkah)',e.target);
 $('fenBtn').onclick=e=>copyText(E.toFEN(state),e.target);
 
@@ -1768,6 +1805,23 @@ if(load()){legalCache=E.legalMoves(state)}else legalCache=E.legalMoves(state);
 camDist=camDistT=defaultDist();
 if(flipped)camTheta=camThetaT=Math.PI;
 applyThemes();render();loop();maybeCpu();
+
+/* indikator geser tab mode + toast (transitions-dev) */
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){
+ const cpu=$('modeCpu'),p2=$('mode2p');if(!cpu||!p2)return;
+ const row=cpu.parentElement;row.classList.add('modeRow');
+ const ink=document.createElement('div');ink.id='tabInk';row.appendChild(ink);
+ window.__moveInk=function(){const on=cpu.classList.contains('on')?cpu:p2;
+  ink.style.width=on.offsetWidth+'px';
+  ink.style.transform='translateX('+on.offsetLeft+'px)';};
+ addEventListener('resize',()=>window.__moveInk());
+ requestAnimationFrame(()=>window.__moveInk());
+ const toast=document.createElement('div');toast.id='toast';document.body.appendChild(toast);
+ let toastT=null;
+ window.__toast=function(msg){toast.textContent=msg;toast.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('show'),1600);};
+})();
 /* hook uji otomatis */
 window.__catur3d={E,getState:()=>state,tap:tapSquare,cam:()=>({theta:camThetaT,phi:camPhiT,dist:camDistT}),
  orbit:(dth,dph)=>{camThetaT+=dth;camPhiT=Math.max(0.25,Math.min(Math.PI/2-0.12,camPhiT+dph))},

@@ -225,6 +225,29 @@ footer .domain span{color:var(--acid)}
   .reveal{opacity:1;transform:none;transition:none}
   .btn,.chip,.toast{transition:none}
 }
+
+/* ===== polish animasi (skill emil-design-eng + transitions-dev) ===== */
+:root{--ease-out:cubic-bezier(.23,1,.32,1)}
+.btn,.chip{transition:transform 160ms var(--ease-out),box-shadow 160ms var(--ease-out),background-color 180ms ease,color 180ms ease}
+.btn:active,.chip:active{transform:translate(3px,3px) scale(.97);box-shadow:2px 2px 0 var(--ink)}
+nav.main a{transition:background-color 180ms ease,color 180ms ease,box-shadow 180ms ease,transform 160ms var(--ease-out)}
+nav.main a:active{transform:scale(.97)}
+.card{transition:transform 240ms var(--ease-out),box-shadow 240ms var(--ease-out)}
+@media(hover:hover) and (pointer:fine){
+ .card:hover{transform:translate(-3px,-3px);box-shadow:11px 11px 0 var(--ink)}
+ .btn:hover,.chip:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+}
+.reveal{transform:translateY(18px)}
+.reveal.in{transform:none;transition:transform 520ms var(--ease-out)}
+.toast{transition:transform 320ms var(--ease-out),opacity 240ms ease,visibility 320ms}
+dialog,.modal{transition:opacity 240ms ease}
+.hero .kicker,.hero h1,.hero .lead,.hero .cta{animation:heroIn 560ms var(--ease-out) both}
+.hero h1{animation-delay:60ms}.hero .lead{animation-delay:140ms}.hero .cta{animation-delay:220ms}
+@keyframes heroIn{from{opacity:0;transform:translateY(16px)}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ .reveal{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
