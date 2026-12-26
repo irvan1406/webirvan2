@@ -108,6 +108,253 @@ select:active{transform:scale(.98)}
 </div><div style="height:8px"></div><div class="row">
  <button id="coordBtn" class="on">Koordinat</button><button id="pgnBtn">Salin PGN</button><button id="fenBtn">Salin FEN</button>
 </div></div>
+<!-- ARENA-AI-BEGIN -->
+<style>
+#arenaPanel select,#arenaPanel input{font:inherit;font-weight:600;border-radius:12px;padding:11px;background:#0d2c44;color:#f5ead2;border:1px solid #ffd97755;flex:1;min-height:47px;min-width:0;width:100%}
+#arenaPanel .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#arenaStatus{text-align:center;font-weight:700;padding:8px 4px 2px;color:#ffd977;min-height:24px}
+#arenaPanel .note{font-size:12.5px;opacity:.88;line-height:1.45;margin:8px 0 0}
+</style>
+<div class="panel" id="arenaPanel">
+ <b>🏟️ Arena AI vs AI &amp; API AI</b>
+ <div class="grid" style="margin-top:8px">
+  <div><label>♔ Pemain Putih</label><select id="arenaWhite"></select></div>
+  <div><label>♚ Pemain Hitam</label><select id="arenaBlack"></select></div>
+  <div><label>Kecepatan langkah</label><select id="arenaSpeed">
+   <option value="350">Cepat</option><option value="900" selected>Sedang</option>
+   <option value="1800">Santai</option><option value="3200">Lambat</option></select></div>
+  <div><label>Provider API AI</label><select id="apiProvider">
+   <option value="gemini">Gemini (Google)</option>
+   <option value="openai">OpenAI-compatible</option></select></div>
+  <div><label>Model API</label><select id="apiModel">
+   <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+   <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+   <option value="gpt-4o-mini">gpt-4o-mini</option>
+   <option value="gpt-4o">gpt-4o</option></select></div>
+  <div><label>Model lain (opsional)</label><input id="apiModelCustom" placeholder="nama model sendiri"></div>
+ </div>
+ <div style="height:8px"></div>
+ <label>API key kamu (isi sendiri di HP ini)</label>
+ <input id="apiKey" type="password" autocomplete="off" placeholder="Tempel API key di sini — jangan kirim lewat chat">
+ <div style="height:8px"></div>
+ <label>Base URL OpenAI-compatible (abaikan untuk Gemini)</label>
+ <input id="apiBase" value="https://api.openai.com/v1">
+ <div class="row" style="margin-top:10px">
+  <button id="arenaStart" class="gold">▶ Mulai Tanding</button>
+  <button id="arenaPause">⏸ Jeda</button>
+ </div>
+ <div id="arenaStatus">Pilih pemain Putih &amp; Hitam, lalu tekan Mulai Tanding.</div>
+ <p class="note">Cara isi API key: buat key di Google AI Studio (Gemini) atau provider OpenAI-compatible pilihanmu, tempel di kolom di atas, pilih provider &amp; model, lalu pilih pemain “API AI” untuk Putih/Hitam dan tekan Mulai. Key hanya tersimpan di browser HP-mu (localStorage) dan dikirim langsung ke provider itu, tidak ke server Ivan. Stockfish 19 (GPL v3) &amp; Lozza 12 dimuat saat pertama dipakai. Leela Chess Zero tidak dipasang karena butuh jaringan bobot besar + GPU, tidak praktis di HP.</p>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+"use strict";
+const $a=id=>document.getElementById(id);
+const PLAYERS=[
+ ['human','🧑 Manusia'],['builtin1','🤖 Bawaan Mudah'],['builtin2','🤖 Bawaan Sedang'],['builtin3','🤖 Bawaan Sulit'],
+ ['lozza','🐎 Lozza 12'],['sf1200','🐟 Stockfish ±1200'],['sf1800','🐟 Stockfish ±1800'],
+ ['sf2400','🐟 Stockfish ±2400'],['sfmax','🐟 Stockfish Maksimal'],['api','✨ API AI (Gemini dll)'],['random','🎲 Acak']];
+for(const id of['arenaWhite','arenaBlack']){const s=$a(id);for(const[v,t]of PLAYERS){const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)}}
+$a('arenaWhite').value='sf1800';$a('arenaBlack').value='lozza';
+try{
+ $a('apiKey').value=localStorage.getItem('catur-api-key')||'';
+ $a('apiProvider').value=localStorage.getItem('catur-api-provider')||'gemini';
+ $a('apiModel').value=localStorage.getItem('catur-api-model')||'gemini-2.5-flash';
+ $a('apiModelCustom').value=localStorage.getItem('catur-api-model-custom')||'';
+ $a('apiBase').value=localStorage.getItem('catur-api-base')||'https://api.openai.com/v1';
+}catch(e){}
+function saveApi(){try{
+ localStorage.setItem('catur-api-key',$a('apiKey').value.trim());
+ localStorage.setItem('catur-api-provider',$a('apiProvider').value);
+ localStorage.setItem('catur-api-model',$a('apiModel').value);
+ localStorage.setItem('catur-api-model-custom',$a('apiModelCustom').value.trim());
+ localStorage.setItem('catur-api-base',$a('apiBase').value.trim());
+}catch(e){}}
+for(const id of['apiKey','apiProvider','apiModel','apiModelCustom','apiBase'])$a(id).addEventListener('change',saveApi);
+$a('apiKey').addEventListener('input',saveApi);
+
+let arenaRunning=false,arenaBusy=false,arenaTimer=null;
+function setStatus(t){$a('arenaStatus').textContent=t}
+function playerOf(color){return color==='w'?$a('arenaWhite').value:$a('arenaBlack').value}
+function playerName(v){const p=PLAYERS.find(x=>x[0]===v);return p?p[1]:v}
+
+/* ---------- UCI workers (Stockfish / Lozza) ---------- */
+const uciEngines={};
+async function makeUci(kind){
+ if(uciEngines[kind])return uciEngines[kind];
+ let worker;
+ if(kind==='stockfish'){
+  setStatus('Memuat Stockfish 19 (±1,8 MB, sekali saja)…');
+  const js=await(await fetch('stockfish-19-lite-single.js')).text();
+  const b64=(await(await fetch('stockfish-wasm.b64.txt')).text()).replace(/\s/g,'');
+  const bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const wasmUrl=URL.createObjectURL(new Blob([bytes],{type:'application/wasm'}));
+  const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
+  worker=new Worker(url+'#'+encodeURIComponent(wasmUrl));
+ }else{
+  setStatus('Memuat Lozza 12…');
+  worker=new Worker('lozza12_256.js');
+ }
+ const eng={worker,lines:[],waiters:[],ready:null};
+ worker.onmessage=e=>{
+  const line=String(e.data).trim();
+  eng.lines.push(line);
+  eng.waiters=eng.waiters.filter(w=>!w(line));
+ };
+ worker.onerror=()=>{eng.waiters.forEach(w=>w('__error__'));eng.waiters=[]};
+ eng.send=s=>worker.postMessage(s);
+ eng.waitFor=(pred,timeout)=>new Promise((res,rej)=>{
+  const hit=eng.lines.find(pred);if(hit)return res(hit);
+  const to=setTimeout(()=>rej(new Error('timeout mesin')),timeout||30000);
+  eng.waiters.push(line=>{if(line==='__error__'){clearTimeout(to);rej(new Error('worker error'));return true}
+   if(pred(line)){clearTimeout(to);res(line);return true}return false});
+ });
+ eng.ready=(async()=>{eng.send('uci');await eng.waitFor(l=>l==='uciok',30000);
+  eng.send('isready');await eng.waitFor(l=>l==='readyok',30000);})();
+ uciEngines[kind]=eng;
+ await eng.ready;
+ return eng;
+}
+async function uciMove(kind,fen,opts){
+ const eng=await makeUci(kind);
+ eng.lines.length=0;
+ if(kind==='stockfish'){
+  if(opts.elo){eng.send('setoption name UCI_LimitStrength value true');
+   eng.send('setoption name UCI_Elo value '+opts.elo);}
+  else eng.send('setoption name UCI_LimitStrength value false');
+ }
+ eng.send('position fen '+fen);
+ eng.send('go movetime '+(opts.movetime||900));
+ const line=await eng.waitFor(l=>l.startsWith('bestmove'),60000);
+ return line.split(/\s+/)[1];
+}
+
+/* ---------- API AI player ---------- */
+async function apiAsk(prompt){
+ saveApi();
+ const key=$a('apiKey').value.trim();
+ const provider=$a('apiProvider').value;
+ const model=$a('apiModelCustom').value.trim()||$a('apiModel').value;
+ if(provider==='gemini'){
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
+   method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+   body:JSON.stringify({contents:[{parts:[{text:prompt}]}],
+    generationConfig:{temperature:0.2,maxOutputTokens:30}})});
+  if(!r.ok)throw new Error('Gemini HTTP '+r.status);
+  const d=await r.json();
+  return (((d.candidates||[])[0]||{}).content||{}).parts?.map(p=>p.text||'').join(' ')||'';
+ }
+ const base=($a('apiBase').value.trim()||'https://api.openai.com/v1').replace(/\/$/,'');
+ const r=await fetch(base+'/chat/completions',{
+  method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+  body:JSON.stringify({model,messages:[{role:'user',content:prompt}],temperature:0.2,max_tokens:30})});
+ if(!r.ok)throw new Error('API HTTP '+r.status);
+ const d=await r.json();
+ return ((d.choices||[])[0]||{}).message?.content||'';
+}
+async function apiMove(fen,legalUci){
+ if(!$a('apiKey').value.trim()){
+  setStatus('🔑 Isi API key dulu di kolom di atas, lalu tekan Mulai Tanding lagi.');
+  $a('apiKey').focus();arenaRunning=false;$a('arenaPause').textContent='▶ Lanjut';
+  return null;
+ }
+ const base='Kamu pemain catur. Posisi FEN: '+fen+'\nLangkah legal (UCI): '+legalUci.join(' ')+
+  '\nPilih langkah terbaik. Balas HANYA satu langkah UCI persis dari daftar, tanpa penjelasan.';
+ for(let attempt=0;attempt<2;attempt++){
+  const text=await apiAsk(attempt===0?base:base+'\nJawaban sebelumnya ilegal. Wajib persis satu dari daftar.');
+  const cand=(text.toLowerCase().match(/[a-h][1-8][a-h][1-8][qrbn]?/g)||[]);
+  const hit=cand.find(c=>legalUci.includes(c));
+  if(hit)return hit;
+ }
+ setStatus('API AI memberi langkah ilegal 2x, diganti mesin bawaan untuk langkah ini.');
+ return null;
+}
+
+/* ---------- move providers ---------- */
+async function providerMove(kind){
+ const fen=E.toFEN(state);
+ const legal=E.legalMoves(state);
+ const legalUci=legal.map(m=>E.moveToUCI(m));
+ const pick=uci=>legal.find(m=>E.moveToUCI(m)===uci)||null;
+ try{
+  if(kind==='random')return legal[Math.floor(Math.random()*legal.length)];
+  if(kind.startsWith('builtin')){
+   const depth=+kind.slice(-1);
+   if(depth===1&&Math.random()<0.35)return legal[Math.floor(Math.random()*legal.length)];
+   return E.bestMove(state,depth);
+  }
+  if(kind==='lozza')return pick(await uciMove('lozza',fen,{movetime:900}))||E.bestMove(state,2);
+  if(kind.startsWith('sf')){
+   const elo=kind==='sfmax'?null:+kind.slice(2);
+   return pick(await uciMove('stockfish',fen,{elo,movetime:elo?900:1500}))||E.bestMove(state,3);
+  }
+  if(kind==='api'){
+   const uci=await apiMove(fen,legalUci);
+   if(!uci)return arenaRunning?E.bestMove(state,2):null;
+   return pick(uci)||E.bestMove(state,2);
+  }
+ }catch(err){
+  setStatus('⚠️ '+playerName(kind)+' gagal ('+err.message+'), diganti mesin bawaan.');
+  return E.bestMove(state,2);
+ }
+ return null;
+}
+
+function scheduleArena(){
+ clearTimeout(arenaTimer);
+ if(!arenaRunning||arenaBusy)return;
+ if(typeof animating!=='undefined'&&animating){arenaTimer=setTimeout(scheduleArena,250);return}
+ const st=E.gameStatus(state);
+ if(st.over){arenaRunning=false;setStatus('🏁 Selesai: '+statusText());return}
+ const kind=playerOf(state.turn);
+ if(kind==='human'){setStatus('Giliran manusia ('+(state.turn==='w'?'Putih':'Hitam')+'). Ketuk bidakmu.');return}
+ arenaTimer=setTimeout(async()=>{
+  if(!arenaRunning||arenaBusy)return;
+  arenaBusy=true;thinking=true;render();
+  setStatus((state.turn==='w'?'♔ Putih':'♚ Hitam')+' — '+playerName(kind)+' berpikir…');
+  const move=await providerMove(kind);
+  arenaBusy=false;thinking=false;
+  if(!arenaRunning){render();return}
+  if(move){doMove(move);
+   const st2=E.gameStatus(state);
+   setStatus(st2.over?('🏁 Selesai: '+statusText()):
+    'Langkah '+sans.length+': '+sans[sans.length-1]+' • berikutnya '+(state.turn==='w'?'Putih':'Hitam'));
+   scheduleArena();
+  }else render();
+ },+$a('arenaSpeed').value);
+}
+/* doMove() lama memanggil maybeCpu(); arahkan ke arena bila arena aktif */
+const origMaybeCpu=maybeCpu;
+maybeCpu=function(){if(arenaRunning||playerOf(state.turn)!=='human'&&mode==='arena'){scheduleArena()}else origMaybeCpu()};
+
+function startArena(){
+ saveApi();
+ const w=$a('arenaWhite').value,b=$a('arenaBlack').value;
+ mode=(w==='human'&&b==='human')?'2p':'arena';
+ human=w==='human'?'w':(b==='human'?'b':'x');
+ flipped=(b==='human'&&w!=='human');
+ state=E.createInitialState();history=[];sans=[];selected=null;lastMove=null;
+ thinking=false;gameOver=false;legalCache=E.legalMoves(state);
+ const rm=document.getElementById('resultModal');if(rm)rm.classList.remove('show');
+ arenaRunning=true;$a('arenaPause').textContent='⏸ Jeda';
+ render();
+ if(typeof resetCamera==='function')try{resetCamera()}catch(e){}
+ setStatus('▶ '+playerName(w)+' (Putih) vs '+playerName(b)+' (Hitam)');
+ scheduleArena();
+}
+$a('arenaStart').onclick=startArena;
+$a('arenaPause').onclick=()=>{
+ arenaRunning=!arenaRunning;
+ $a('arenaPause').textContent=arenaRunning?'⏸ Jeda':'▶ Lanjut';
+ setStatus(arenaRunning?'▶ Dilanjutkan.':'⏸ Dijeda. Tekan Lanjut untuk meneruskan.');
+ if(arenaRunning)scheduleArena();
+};
+window.__arena={start:startArena,schedule:scheduleArena,
+ get running(){return arenaRunning},uciMove,providerMove};
+});
+</script>
+<!-- ARENA-AI-END -->
 <div class="panel"><label>Riwayat langkah</label><div id="moves">Belum ada langkah.</div></div>
 <p class="small">Ketuk bidak lalu ketuk tujuan, atau seret bidaknya. Titik = langkah legal.</p>
 <p class="small">Versi 3D kamera bisa digerakkan: <a href="catur3d.htm" style="color:#ffd977;font-weight:700">catur3d.htm</a></p>
