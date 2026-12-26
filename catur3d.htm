@@ -2089,21 +2089,51 @@ function ringMark(r,c,color,inner,outer){
  const m=new THREE.Mesh(new THREE.RingGeometry(inner,outer,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.95,depthWrite:false,depthTest:true,side:THREE.DoubleSide}));
  const p=sqPos(r,c);m.rotation.x=-Math.PI/2;m.position.set(p.x,0.018,p.z);m.renderOrder=2;markGroup.add(m);
 }
+/* sorotan petak: bingkai kotak 3D di atas papan (ketinggian beda-beda, tidak z-fighting/berkedip) */
+function squareFill(r,c,color,op,y){
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(0.94,0.94),
+  new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide}));
+ const p=sqPos(r,c);m.rotation.x=-Math.PI/2;m.position.set(p.x,y,p.z);m.renderOrder=1;markGroup.add(m);
+}
+function squareFrame(r,c,color,thick,y,inset){
+ const p=sqPos(r,c),len=1-inset*2,off=0.5-inset-thick/2;
+ const mat=new THREE.MeshBasicMaterial({color,depthWrite:false});
+ const geoH=new THREE.BoxGeometry(len,0.035,thick),geoV=new THREE.BoxGeometry(thick,0.035,len-thick*2);
+ for(const[geo,dx,dz]of[[geoH,0,-off],[geoH,0,off],[geoV,-off,0],[geoV,off,0]]){
+  const m=new THREE.Mesh(geo,mat);m.position.set(p.x+dx,y,p.z+dz);m.renderOrder=3;markGroup.add(m);
+ }
+}
 function rebuildMarks(){
  scene.remove(markGroup);markGroup=new THREE.Group();scene.add(markGroup);
- if(lastMove){disc(lastMove.from.r,lastMove.from.c,0xffd977,0.42,0.26);disc(lastMove.to.r,lastMove.to.c,0xffd977,0.42,0.34);}
+ /* langkah terakhir: asal oranye, tujuan hijau — selalu tampil, walau bantuan pemula mati */
+ if(lastMove){
+  squareFill(lastMove.from.r,lastMove.from.c,0xfb923c,0.20,0.014);
+  squareFrame(lastMove.from.r,lastMove.from.c,0xfb923c,0.075,0.030,0.045);
+  squareFill(lastMove.to.r,lastMove.to.c,0x22c55e,0.26,0.016);
+  squareFrame(lastMove.to.r,lastMove.to.c,0x22c55e,0.095,0.034,0.045);
+ }
  if(E.isInCheck(state,state.turn)){
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=state.board[r][c];
-   if(p&&p.toLowerCase()==='k'&&(p===p.toUpperCase()?'w':'b')===state.turn)disc(r,c,0xff3b30,0.42,0.5);}
+   if(p&&p.toLowerCase()==='k'&&(p===p.toUpperCase()?'w':'b')===state.turn){
+    disc(r,c,0xff3b30,0.42,0.45);squareFrame(r,c,0xff3b30,0.08,0.038,0.015);}}
  }
- if(selected&&window.__beginner!==false){
-  ringMark(selected.r,selected.c,0xffd977,0.40,0.49);
-  const legal=legalCache.filter(m=>m.from.r===selected.r&&m.from.c===selected.c);
-  const seen=new Set();
-  for(const m of legal){const key=m.to.r+','+m.to.c;if(seen.has(key))continue;seen.add(key);
-   if(state.board[m.to.r][m.to.c]||m.isEnPassant)ringMark(m.to.r,m.to.c,0x123f3a,0.36,0.47);
-   else disc(m.to.r,m.to.c,0x123f3a,0.14,0.75);}
+ /* petak terpilih dikotaki cyan+putih — selalu tampil, walau bantuan pemula mati */
+ if(selected){
+  squareFill(selected.r,selected.c,0x22d3ee,0.30,0.020);
+  squareFrame(selected.r,selected.c,0x22d3ee,0.095,0.042,0.03);
+  squareFrame(selected.r,selected.c,0xffffff,0.035,0.046,0.135);
+  if(window.__beginner!==false){
+   const legal=legalCache.filter(m=>m.from.r===selected.r&&m.from.c===selected.c);
+   const seen=new Set();
+   for(const m of legal){const key=m.to.r+','+m.to.c;if(seen.has(key))continue;seen.add(key);
+    if(state.board[m.to.r][m.to.c]||m.isEnPassant)ringMark(m.to.r,m.to.c,0x123f3a,0.36,0.47);
+    else disc(m.to.r,m.to.c,0x123f3a,0.14,0.75);}
+  }
  }
+ window.__marksInfo={selected:selected?{r:selected.r,c:selected.c}:null,
+  lastFrom:lastMove?{r:lastMove.from.r,c:lastMove.from.c}:null,
+  lastTo:lastMove?{r:lastMove.to.r,c:lastMove.to.c}:null,
+  beginner:window.__beginner!==false,markCount:markGroup.children.length};
 }
 function render(){if(window.__dirty)__dirty();window.__beginnerState={state:state,E:E,mode:mode,human:human,thinking:thinking,gameOver:gameOver};
  $('status').innerHTML=statusText();
