@@ -1427,7 +1427,7 @@ function capturedLists(){
  return{byWhite,byBlack,diff:mw-mb};
 }
 function capHTML(list,diffVal){return list.map(k=>`<img src="${SPRITES[k]}" alt="${k}" onerror="this.outerHTML='<span>${GLYPH[k]}</span>'">`).join('')+(diffVal>0?`<span class="diff">+${diffVal}</span>`:'')}
-function render(){
+function render(){window.__beginnerState={state:state,E:E,mode:mode,human:human,thinking:thinking,gameOver:gameOver};
  $('status').innerHTML=statusText();
  $('modeCpu').classList.toggle('on',mode==='cpu');$('mode2p').classList.toggle('on',mode==='2p');if(window.__moveInk)requestAnimationFrame(__moveInk);
  $('coordBtn').classList.toggle('on',coords);$('diffSel').value=String(diff);
@@ -1626,4 +1626,135 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
  window.__toast=function(msg){toast.textContent=msg;toast.classList.add('show');
   clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('show'),1600);};
 })();
-</script></body></html>
+</script>
+<style id="fsStyle">
+#fsExit{position:fixed;top:10px;right:10px;z-index:220;display:none;width:auto;padding:10px 14px;border-radius:999px;background:#000c;color:#ffe9b0;border:1px solid #ffd977aa;font-weight:800;box-shadow:0 8px 24px #000a}
+html.fs-on #fsExit{display:block}
+html.fs-on body{overflow:hidden}
+html.fs-on .wrap{max-width:none;height:100dvh;padding:6px;box-sizing:border-box;overflow:hidden}
+html.fs-on h1,html.fs-on .sub,html.fs-on p.small{display:none!important}
+html.fs-on #status{margin:2px 0;padding:6px;font-size:15px}
+html.fs-on .captured{min-height:22px;padding:1px 4px}
+html.fs-3d.fs-on .panel{margin:0;padding:6px}
+html.fs-3d.fs-on .panel .row,html.fs-3d.fs-on .panel+.panel{display:none!important}
+html.fs-3d.fs-on #glWrap{height:calc(100dvh - 122px);min-height:0;border-radius:12px}
+html.fs-2d.fs-on .panel{display:none!important}
+html.fs-2d.fs-on #boardWrap{width:min(98vw,calc(100dvh - 122px));margin:2px auto}
+html.fs-fallback .wrap{position:fixed;inset:0;z-index:150;background:inherit}
+</style>
+<button id="fsExit" type="button">✕ Keluar Layar Penuh</button>
+<script>
+(function(){
+ var is3d=!!document.getElementById('glWrap');
+ document.documentElement.classList.add(is3d?'fs-3d':'fs-2d');
+ var autoDone=false;
+ function sync(){
+  var on=!!document.fullscreenElement||document.documentElement.classList.contains('fs-fallback');
+  document.documentElement.classList.toggle('fs-on',on);
+  var b=document.getElementById('fsBtn');if(b)b.textContent=on?'✕ Keluar Layar Penuh':'⛶ Layar Penuh';
+  setTimeout(function(){dispatchEvent(new Event('resize'))},60);
+  setTimeout(function(){dispatchEvent(new Event('resize'))},350);
+ }
+ function enter(){
+  if(document.fullscreenElement||document.documentElement.classList.contains('fs-fallback'))return;
+  var el=document.documentElement;
+  try{
+   var p=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;
+   if(p&&p.catch)p.catch(function(){try{el.requestFullscreen()}catch(e){fallback()}});
+   if(!el.requestFullscreen)fallback();
+  }catch(e){try{el.requestFullscreen()}catch(e2){fallback()}}
+ }
+ function fallback(){document.documentElement.classList.add('fs-fallback');sync()}
+ function exit(){
+  document.documentElement.classList.remove('fs-fallback');
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
+  sync();
+ }
+ function toggle(){(document.fullscreenElement||document.documentElement.classList.contains('fs-fallback'))?exit():enter()}
+ function auto(){if(autoDone)return;autoDone=true;enter()}
+ document.addEventListener('fullscreenchange',sync);
+ document.getElementById('fsExit').addEventListener('click',exit);
+ var newBtn=document.getElementById('newBtn');
+ if(newBtn){
+  var fsBtn=document.createElement('button');fsBtn.id='fsBtn';fsBtn.type='button';fsBtn.textContent='⛶ Layar Penuh';
+  fsBtn.addEventListener('click',toggle);
+  newBtn.parentElement.appendChild(fsBtn);
+ }
+ ['newBtn','againBtn','modeCpu','mode2p'].forEach(function(id){
+  var b=document.getElementById(id);
+  if(b)b.addEventListener('click',function(){autoDone=false;auto()});
+ });
+ var board=document.getElementById('gl')||document.getElementById('board');
+ if(board)board.addEventListener('pointerdown',auto,{capture:true});
+ window.__fs={enter:enter,exit:exit,toggle:toggle,isOn:function(){return !!document.fullscreenElement||document.documentElement.classList.contains('fs-fallback')}};
+ sync();
+})();
+</script>
+<style id="helpStyle">
+#hintBar{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:210;display:none;background:#123f3ae8;color:#ffe9b0;border:1px solid #ffd977aa;border-radius:999px;padding:9px 16px;font-weight:800;box-shadow:0 10px 26px #000a;pointer-events:none;white-space:nowrap}
+#hintBar.show{display:block}
+#helpFloat{position:fixed;top:10px;left:10px;z-index:220;display:none;width:auto;padding:10px 14px;border-radius:999px;background:#000c;color:#ffe9b0;border:1px solid #ffd977aa;font-weight:800}
+html.fs-on #helpFloat{display:block}
+html.no-help .sq .dot,html.no-help .sq .ring{display:none!important}
+#hintArrow{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}
+</style>
+<div id="hintBar"></div>
+<button id="helpFloat" type="button">💡 Bantuan</button>
+<script>
+(function(){
+ var KEY='catur-bantuan-pemula';
+ var on=true;try{on=localStorage.getItem(KEY)!=='0'}catch(e){}
+ window.__beginner=on;
+ var hint=document.getElementById('hintBar');
+ var arrow=null,lastFen='',lastHint='';
+ function sync(){
+  window.__beginner=on;
+  document.documentElement.classList.toggle('no-help',!on);
+  var b=document.getElementById('helpBtn');if(b){b.textContent='💡 Bantuan Pemula: '+(on?'Nyala':'Mati');b.classList.toggle('on',on)}
+  var f=document.getElementById('helpFloat');if(f)f.textContent=on?'💡 Bantuan: Nyala':'💡 Bantuan: Mati';
+  if(!on){hint.classList.remove('show');if(arrow)arrow.style.display='none'}
+  if(window.__catur3d&&window.__catur3d.setThemes)window.__catur3d.setThemes();
+ }
+ function toggle(){on=!on;try{localStorage.setItem(KEY,on?'1':'0')}catch(e){}lastFen='';sync()}
+ var newBtn=document.getElementById('newBtn');
+ if(newBtn){var b=document.createElement('button');b.id='helpBtn';b.type='button';b.addEventListener('click',toggle);newBtn.parentElement.appendChild(b)}
+ document.getElementById('helpFloat').addEventListener('click',toggle);
+ function drawArrow(mv){
+  var wrap=document.getElementById('boardWrap');if(!wrap)return;
+  if(!arrow){arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.id='hintArrow';wrap.appendChild(arrow)}
+  var a=document.querySelector('.sq[data-r="'+mv.from.r+'"][data-c="'+mv.from.c+'"]');
+  var c=document.querySelector('.sq[data-r="'+mv.to.r+'"][data-c="'+mv.to.c+'"]');
+  if(!a||!c)return;
+  var wr=wrap.getBoundingClientRect(),ar=a.getBoundingClientRect(),cr=c.getBoundingClientRect();
+  var x1=ar.left-wr.left+ar.width/2,y1=ar.top-wr.top+ar.height/2,x2=cr.left-wr.left+cr.width/2,y2=cr.top-wr.top+cr.height/2;
+  arrow.setAttribute('viewBox','0 0 '+wr.width+' '+wr.height);
+  arrow.innerHTML='<defs><marker id="hah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#ffd977"/></marker></defs>'
+   +'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#ffd977" stroke-width="7" stroke-linecap="round" opacity="0.85" marker-end="url(#hah)"/>'
+   +'<circle cx="'+x1+'" cy="'+y1+'" r="10" fill="none" stroke="#ffd977" stroke-width="5" opacity="0.9"/>';
+  arrow.style.display='block';
+ }
+ function tick(){
+  if(!on)return;
+  var s=window.__beginnerState;if(!s||!s.state||!s.E)return;
+  var humanTurn=s.mode==='2p'||s.state.turn===s.human;
+  if(!humanTurn||s.thinking||s.gameOver){hint.classList.remove('show');if(arrow)arrow.style.display='none';return}
+  var fen;try{fen=s.E.toFEN(s.state)}catch(e){return}
+  if(fen===lastFen){hint.classList.add('show');return}
+  lastFen=fen;
+  setTimeout(function(){
+   try{
+    var mv=s.E.bestMove(s.state,2);
+    if(!mv){hint.classList.remove('show');return}
+    lastHint=s.E.moveToSAN(s.state,mv);
+    hint.textContent='💡 Saran langkah: '+lastHint;
+    hint.classList.add('show');
+    drawArrow(mv);
+   }catch(e){}
+  },30);
+ }
+ setInterval(tick,700);
+ window.__help={toggle:toggle,isOn:function(){return on},hint:function(){return lastHint}};
+ sync();
+})();
+</script>
+</body></html>
