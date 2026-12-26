@@ -158,7 +158,7 @@ function saveApi(){try{
 for(const id of['apiKey','apiProvider','apiModel','apiModelCustom','apiBase'])$a(id).addEventListener('change',saveApi);
 $a('apiKey').addEventListener('input',saveApi);
 
-let arenaRunning=false,arenaBusy=false,arenaTimer=null;
+let arenaRunning=false,arenaBusy=false,arenaTimer=null,arenaGen=0;
 function setStatus(t){$a('arenaStatus').textContent=t}
 function playerOf(color){return color==='w'?$a('arenaWhite').value:$a('arenaBlack').value}
 function playerName(v){const p=PLAYERS.find(x=>x[0]===v);return p?p[1]:v}
@@ -294,11 +294,13 @@ function scheduleArena(){
  if(st.over){arenaRunning=false;setStatus('🏁 Selesai: '+statusText());return}
  const kind=playerOf(state.turn);
  if(kind==='human'){setStatus('Giliran manusia ('+(state.turn==='w'?'Putih':'Hitam')+'). Ketuk bidakmu.');return}
+ const gen=arenaGen;
  arenaTimer=setTimeout(async()=>{
-  if(!arenaRunning||arenaBusy)return;
+  if(!arenaRunning||arenaBusy||gen!==arenaGen)return;
   arenaBusy=true;thinking=true;render();
   setStatus((state.turn==='w'?'♔ Putih':'♚ Hitam')+' — '+playerName(kind)+' berpikir…');
   const move=await providerMove(kind);
+  if(gen!==arenaGen){arenaBusy=false;thinking=false;return}
   arenaBusy=false;thinking=false;
   if(!arenaRunning){render();return}
   if(move){doMove(move);
@@ -314,6 +316,7 @@ const origMaybeCpu=maybeCpu;
 maybeCpu=function(){if(arenaRunning||playerOf(state.turn)!=='human'&&mode==='arena'){scheduleArena()}else origMaybeCpu()};
 
 function startArena(){
+ arenaGen++;arenaBusy=false;thinking=false;
  saveApi();
  const w=$a('arenaWhite').value,b=$a('arenaBlack').value;
  mode=(w==='human'&&b==='human')?'2p':'arena';
@@ -330,7 +333,7 @@ function startArena(){
 }
 $a('arenaStart').onclick=startArena;
 $a('arenaPause').onclick=()=>{
- arenaRunning=!arenaRunning;
+ arenaRunning=!arenaRunning;if(!arenaRunning)arenaGen++;
  $a('arenaPause').textContent=arenaRunning?'⏸ Jeda':'▶ Lanjut';
  setStatus(arenaRunning?'▶ Dilanjutkan.':'⏸ Dijeda. Tekan Lanjut untuk meneruskan.');
  if(arenaRunning)scheduleArena();
@@ -1670,21 +1673,21 @@ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 scene.background=null;
-scene.fog=new THREE.Fog(0x0b1e33,22,40);
-const camera=new THREE.PerspectiveCamera(42,1,0.1,100);
-function defaultDist(){const a=wrap.clientWidth/Math.max(1,wrap.clientHeight);return a<0.75?21.5:a<1?16.8:13.8}
-let camTheta=0,camPhi=1.08,camDist=16.5,camThetaT=0,camPhiT=1.08,camDistT=16.5;
-function resetCamera(){camThetaT=flipped?Math.PI:0;camPhiT=1.08;camDistT=defaultDist()}
+scene.fog=new THREE.Fog(0x0b1e33,48,110);
+const camera=new THREE.PerspectiveCamera(50,1,0.1,180);
+function defaultDist(){const a=wrap.clientWidth/Math.max(1,wrap.clientHeight);return a<0.75?17.4:a<1?15.6:13.4}
+let camTheta=0,camPhi=1.02,camDist=16.5,camThetaT=0,camPhiT=1.02,camDistT=16.5;
+function resetCamera(){camThetaT=flipped?Math.PI:0;camPhiT=1.02;camDistT=defaultDist()}
 function applyCamera(){
  camTheta+=(camThetaT-camTheta)*0.14;camPhi+=(camPhiT-camPhi)*0.14;camDist+=(camDistT-camDist)*0.16;
  camera.position.set(camDist*Math.sin(camPhi)*Math.sin(camTheta),camDist*Math.cos(camPhi),camDist*Math.sin(camPhi)*Math.cos(camTheta));
- camera.lookAt(0,-0.95,0);
+ camera.lookAt(0,-0.55,0);
 }
 scene.add(new THREE.HemisphereLight(0xfff2d8,0x1a2f45,0.95));
 const sun=new THREE.DirectionalLight(0xffe6b0,1.9);
 sun.position.set(6,11,4);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
-sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;
+sun.shadow.camera.left=-11;sun.shadow.camera.right=11;sun.shadow.camera.top=11;sun.shadow.camera.bottom=-11;sun.shadow.camera.far=40;
 scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9fc4ff,0.45);fill.position.set(-7,6,-6);scene.add(fill);
 
@@ -1708,8 +1711,161 @@ const frame=new THREE.Mesh(new THREE.BoxGeometry(9.1,0.34,9.1),MAT.frame);
 frame.position.y=-0.28;frame.receiveShadow=true;boardGroup.add(frame);
 const trim=new THREE.Mesh(new THREE.BoxGeometry(8.35,0.1,8.35),MAT.gold);
 trim.position.y=-0.16;boardGroup.add(trim);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(19,40),new THREE.MeshStandardMaterial({color:0x35597e,roughness:0.9}));
-floor.rotation.x=-Math.PI/2;floor.position.y=-3.28;floor.receiveShadow=true;scene.add(floor);
+
+/* ===== Ruangan 3D: dinding & lantai sejajar horizon, meja di lantai ===== */
+let floor=null,roomGroup=null;
+const ROOM_THEMES={
+ aula:{wall:'#e9dcbc',wall2:'#cbb27f',wains:'#6b4423',trim:'#b8860b',glass:'#bfe0f2',glass2:'#7fb2d9',floorA:'#8a5a30',floorB:'#6e4420',floorType:'plank',rug:'#8e2434',rug2:'#e9b949',sky:0x2a2118,decor:'arch',plant:0x2e7d4f},
+ taman:{wall:'#bfe3f2',wall2:'#8fd0a8',wains:'#3f7d4e',trim:'#ffffff',glass:'#dff6ff',glass2:'#9fd8f2',floorA:'#d9c8a8',floorB:'#b8a078',floorType:'tile',rug:'#2e7d4f',rug2:'#f5ead2',sky:0x9fd8f2,decor:'hills',plant:0x2e9d5f},
+ gelap:{wall:'#2a3140',wall2:'#171c26',wains:'#10141c',trim:'#c9a227',glass:'#16283f',glass2:'#0a1626',floorA:'#4a3220',floorB:'#33220f',floorType:'plank',rug:'#5e1420',rug2:'#c9a227',sky:0x0a0f18,decor:'night',plant:0x1f5d3a},
+ 'kartun-arena':{wall:'#ffe3a3',wall2:'#ffd166',wains:'#118ab2',trim:'#ef476f',glass:'#caf0f8',glass2:'#90e0ef',floorA:'#fff3d6',floorB:'#118ab2',floorType:'checker',rug:'#ef476f',rug2:'#ffd166',sky:0xffe3a3,decor:'bunting',plant:0x06d6a0},
+ 'kartun-taman':{wall:'#aee7ff',wall2:'#d8f7c3',wains:'#57a773',trim:'#ffffff',glass:'#eafcff',glass2:'#aee7ff',floorA:'#7ec850',floorB:'#5da83a',floorType:'grass',rug:'#e63946',rug2:'#ffffff',sky:0xaee7ff,decor:'hills',plant:0x2e9d5f},
+ 'kartun-aula':{wall:'#fff1d6',wall2:'#f6c9d4',wains:'#7b2d8b',trim:'#e9b949',glass:'#ffe9f4',glass2:'#f2b8d0',floorA:'#fff6e8',floorB:'#d98cb3',floorType:'checker',rug:'#7b2d8b',rug2:'#ffd166',sky:0xfff1d6,decor:'arch',plant:0x3aa655},
+};
+function roomCanvas(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ if(THREE.SRGBColorSpace!==undefined)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function wallTexture(p){return roomCanvas(576,1000,(g,w,h)=>{
+ const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,p.wall);gr.addColorStop(1,p.wall2);
+ g.fillStyle=gr;g.fillRect(0,0,w,h);
+ if(p.decor==='hills'){
+  g.fillStyle='#fff3b0';g.beginPath();g.arc(w*0.78,h*0.14,52,0,7);g.fill();
+  g.fillStyle='rgba(255,255,255,.95)';
+  for(const[cx,cy,s]of[[0.22,0.13,1],[0.55,0.09,0.75],[0.85,0.26,0.6]]){
+   g.beginPath();g.ellipse(w*cx,h*cy,74*s,30*s,0,0,7);g.ellipse(w*cx+52*s,h*cy+8*s,56*s,24*s,0,0,7);g.fill();}
+  g.fillStyle='#57a773';g.beginPath();g.moveTo(0,h*0.66);
+  g.quadraticCurveTo(w*0.3,h*0.44,w*0.62,h*0.62);g.quadraticCurveTo(w*0.85,h*0.74,w,h*0.62);
+  g.lineTo(w,h*0.82);g.lineTo(0,h*0.82);g.fill();
+  g.fillStyle='#3f7d4e';
+  for(const tx of[0.14,0.42,0.7,0.92]){g.fillRect(w*tx-6,h*0.56,12,h*0.12);
+   g.beginPath();g.arc(w*tx,h*0.52,42,0,7);g.arc(w*tx-34,h*0.57,30,0,7);g.arc(w*tx+34,h*0.57,30,0,7);g.fill();}
+ }else if(p.decor==='bunting'){
+  const cols=['#ef476f','#ffd166','#06d6a0','#118ab2','#ff8fa3'];
+  for(let row=0;row<2;row++){const y0=h*(0.07+row*0.13);
+   g.strokeStyle='rgba(60,40,20,.55)';g.lineWidth=4;g.beginPath();g.moveTo(0,y0);
+   g.quadraticCurveTo(w/2,y0+h*0.07,w,y0);g.stroke();
+   for(let i=0;i<8;i++){const x=(i+0.5)*w/8,y=y0+h*0.07*(1-Math.pow((x-w/2)/(w/2),2))*0.9;
+    g.fillStyle=cols[(i+row)%cols.length];g.beginPath();g.moveTo(x-30,y);g.lineTo(x+30,y);g.lineTo(x,y+64);g.fill();}}
+  for(const cx of[0.27,0.73]){g.fillStyle=p.trim;g.beginPath();g.arc(w*cx,h*0.48,104,0,7);g.fill();
+   const gg=g.createLinearGradient(0,h*0.38,0,h*0.58);gg.addColorStop(0,p.glass);gg.addColorStop(1,p.glass2);
+   g.fillStyle=gg;g.beginPath();g.arc(w*cx,h*0.48,90,0,7);g.fill();
+   g.strokeStyle=p.trim;g.lineWidth=10;g.beginPath();g.moveTo(w*cx-90,h*0.48);g.lineTo(w*cx+90,h*0.48);
+   g.moveTo(w*cx,h*0.48-90);g.lineTo(w*cx,h*0.48+90);g.stroke();}
+ }else{
+  for(const cx of[0.27,0.73]){
+   const x=w*cx,top=h*0.30,bot=h*0.74,wid=150;
+   g.fillStyle=p.trim;g.beginPath();g.moveTo(x-wid/2-14,bot);g.lineTo(x-wid/2-14,top+wid/2);
+   g.arc(x,top+wid/2,wid/2+14,Math.PI,0);g.lineTo(x+wid/2+14,bot);g.closePath();g.fill();
+   const gg=g.createLinearGradient(0,top,0,bot);gg.addColorStop(0,p.glass);gg.addColorStop(1,p.glass2);
+   g.fillStyle=gg;g.beginPath();g.moveTo(x-wid/2,bot);g.lineTo(x-wid/2,top+wid/2);
+   g.arc(x,top+wid/2,wid/2,Math.PI,0);g.lineTo(x+wid/2,bot);g.closePath();g.fill();
+   if(p.decor==='night'){g.fillStyle='#f5ead2';g.beginPath();g.arc(x+34,top+96,24,0,7);g.fill();
+    g.fillStyle=p.glass;g.beginPath();g.arc(x+48,top+88,21,0,7);g.fill();
+    g.fillStyle='#fff';for(let i=0;i<26;i++){g.fillRect(x-wid/2+8+((i*53)%(wid-16)),top+30+((i*97)%300),3,3)}}
+   g.strokeStyle=p.trim;g.lineWidth=9;g.beginPath();
+   g.moveTo(x,top+6);g.lineTo(x,bot);g.moveTo(x-wid/2,top+wid/2+90);g.lineTo(x+wid/2,top+wid/2+90);
+   g.moveTo(x-wid/2,top+wid/2+220);g.lineTo(x+wid/2,top+wid/2+220);g.stroke();
+   g.fillStyle=p.trim;g.fillRect(x-wid/2-22,bot,wid+44,16);
+  }
+ }
+ /* garis trim horizontal lurus = horizon sejajar */
+ g.fillStyle=p.trim;g.fillRect(0,h*0.765,w,12);g.fillRect(0,h*0.80,w,8);
+ g.fillStyle=p.wains;g.fillRect(0,h*0.81,w,h*0.19);
+ g.strokeStyle=p.trim;g.lineWidth=6;
+ for(let i=0;i<3;i++){const x=26+i*(w-52)/3;g.strokeRect(x,h*0.845,(w-52)/3-22,h*0.115)}
+ g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,h*0.972,w,h*0.028);
+})}
+function floorTexture(p){return roomCanvas(512,512,(g,w,h)=>{
+ if(p.floorType==='checker'||p.floorType==='tile'){const n=4;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){g.fillStyle=(i+j)%2?p.floorA:p.floorB;g.fillRect(i*w/n,j*h/n,w/n,h/n)}
+  g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=3;
+  for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*w/n,0);g.lineTo(i*w/n,h);g.moveTo(0,i*h/n);g.lineTo(w,i*h/n);g.stroke()}
+ }else if(p.floorType==='grass'){g.fillStyle=p.floorA;g.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){g.strokeStyle=i%2?p.floorB:'#9be15d';g.lineWidth=2;
+   const x=(i*73)%w,y=(i*149)%h;g.beginPath();g.moveTo(x,y);g.lineTo(x+3,y-9);g.stroke()}
+ }else{const rows=6;
+  for(let i=0;i<rows;i++){g.fillStyle=i%2?p.floorA:p.floorB;g.fillRect(0,i*h/rows,w,h/rows);
+   g.strokeStyle='rgba(40,20,5,.5)';g.lineWidth=4;g.beginPath();g.moveTo(0,i*h/rows);g.lineTo(w,i*h/rows);g.stroke();
+   g.beginPath();const seam=((i*197)%w);g.moveTo(seam,i*h/rows);g.lineTo(seam,(i+1)*h/rows);g.stroke();
+   g.strokeStyle='rgba(60,35,10,.25)';g.lineWidth=2;
+   for(let k=0;k<7;k++){const y=i*h/rows+10+k*11;g.beginPath();g.moveTo(0,y);
+    for(let x=0;x<=w;x+=32)g.lineTo(x,y+Math.sin(x/60+i+k)*3);g.stroke()}}
+ }
+})}
+function rugTexture(p){return roomCanvas(512,512,(g,w,h)=>{
+ g.fillStyle=p.rug;g.fillRect(0,0,w,h);
+ g.strokeStyle=p.rug2;g.lineWidth=16;g.strokeRect(22,22,w-44,h-44);
+ g.lineWidth=6;g.strokeRect(58,58,w-116,h-116);
+ g.fillStyle=p.rug2;
+ for(let i=0;i<5;i++)for(let j=0;j<5;j++){const x=96+i*80,y=96+j*80;
+  g.beginPath();g.moveTo(x,y-24);g.lineTo(x+24,y);g.lineTo(x,y+24);g.lineTo(x-24,y);g.fill();}
+})}
+function buildRoom(key){
+ const p=ROOM_THEMES[key]||ROOM_THEMES.aula;
+ if(roomGroup){scene.remove(roomGroup);
+  roomGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();
+   if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}})}
+ roomGroup=new THREE.Group();roomGroup.name='ruangan';
+ scene.background=new THREE.Color(p.sky);scene.fog.color.setHex(p.sky);
+ const ftex=floorTexture(p);ftex.repeat.set(7,7);
+ floor=new THREE.Mesh(new THREE.PlaneGeometry(62,62),
+  new THREE.MeshStandardMaterial({map:ftex,roughness:0.92,metalness:0}));
+ floor.rotation.x=-Math.PI/2;floor.position.y=-3.28;floor.receiveShadow=true;roomGroup.add(floor);
+ const rug=new THREE.Mesh(new THREE.PlaneGeometry(19,19),
+  new THREE.MeshStandardMaterial({map:rugTexture(p),roughness:0.95}));
+ rug.rotation.x=-Math.PI/2;rug.position.y=-3.24;rug.receiveShadow=true;roomGroup.add(rug);
+ const wtex=wallTexture(p);wtex.repeat.set(3,1);
+ const wallMat=new THREE.MeshStandardMaterial({map:wtex,roughness:0.94,metalness:0});
+ const H=36,cy=-3.28+H/2;
+ const mkWall=(x,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(62,H),wallMat);
+  m.position.set(x,cy,z);m.rotation.y=ry;m.receiveShadow=true;roomGroup.add(m)};
+ mkWall(0,-31,0);mkWall(0,31,Math.PI);mkWall(-31,0,Math.PI/2);mkWall(31,0,-Math.PI/2);
+ const trimMat=new THREE.MeshStandardMaterial({color:new THREE.Color(p.wains),roughness:0.8});
+ for(const[ x,z,ry]of[[0,-30.8,0],[0,30.8,0],[-30.8,0,1],[30.8,0,1]]){
+  const sk=new THREE.Mesh(new THREE.BoxGeometry(ry?0.35:62,0.9,ry?62:0.35),trimMat);
+  sk.position.set(x,-2.83,z);roomGroup.add(sk);}
+ const colMat=new THREE.MeshStandardMaterial({color:new THREE.Color(p.trim),roughness:0.6,metalness:0.15});
+ for(const sx of[-1,1])for(const sz of[-1,1]){
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(0.85,1.0,H,12),colMat);
+  col.position.set(sx*29.6,cy,sz*29.6);roomGroup.add(col);}
+ /* lampu gantung samping (tidak menutupi papan dari atas) */
+ const shadeMat=new THREE.MeshStandardMaterial({color:0x2f4a3a,roughness:0.4,metalness:0.4,side:THREE.DoubleSide});
+ for(const sx of[-1,1]){
+  const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,9,6),
+   new THREE.MeshStandardMaterial({color:0x222222}));
+  cord.position.set(sx*9,15.5,0);roomGroup.add(cord);
+  const shade=new THREE.Mesh(new THREE.CylinderGeometry(0.45,1.55,1.5,20,1,true),shadeMat);
+  shade.position.set(sx*9,10.6,0);shade.castShadow=true;roomGroup.add(shade);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.42,14,12),
+   new THREE.MeshStandardMaterial({color:0xffe9b0,emissive:0xffc95e,emissiveIntensity:1.6}));
+  bulb.position.set(sx*9,10.05,0);roomGroup.add(bulb);
+  const pl=new THREE.PointLight(0xffd9a0,55,42,1.8);pl.position.set(sx*9,9.6,0);roomGroup.add(pl);
+ }
+ /* tanaman pot di sudut dekat meja */
+ const potMat=new THREE.MeshStandardMaterial({color:0xa85b32,roughness:0.85});
+ const leafMat=new THREE.MeshStandardMaterial({color:p.plant,roughness:0.9});
+ for(const sx of[-1,1])for(const sz of[-1,1]){
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.95,0.7,1.5,12),potMat);
+  pot.position.set(sx*12.6,-2.53,sz*12.6);pot.castShadow=true;roomGroup.add(pot);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.18,1.7,8),
+   new THREE.MeshStandardMaterial({color:0x5d3a17,roughness:0.9}));
+  trunk.position.set(sx*12.6,-0.95,sz*12.6);roomGroup.add(trunk);
+  for(const[ox,oy,oz,r]of[[0,0.55,0,1.25],[-0.8,-0.05,0.3,0.85],[0.8,-0.02,-0.3,0.9],[0.15,1.25,-0.2,0.8]]){
+   const leaf=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),leafMat);
+   leaf.position.set(sx*12.6+ox,oy,sz*12.6+oz);leaf.castShadow=true;roomGroup.add(leaf);}
+ }
+ /* bangku bundar dua sisi meja */
+ const stoolMat=new THREE.MeshStandardMaterial({color:0x7a4a22,roughness:0.65});
+ for(const sz of[-1,1]){
+  const seat=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,0.34,20),stoolMat);
+  seat.position.set(0,-1.72,sz*8.6);seat.castShadow=true;seat.receiveShadow=true;roomGroup.add(seat);
+  for(const[ox,oz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.16,1.42,8),stoolMat);
+   leg.position.set(ox*0.95,-2.6,sz*8.6+oz*0.95);leg.castShadow=true;roomGroup.add(leg);}
+ }
+ scene.add(roomGroup);
+}
+
 /* ===== Meja kayu di bawah papan ===== */
 (function(){
  const cv=document.createElement('canvas');cv.width=cv.height=512;const g=cv.getContext('2d');
@@ -1783,7 +1939,7 @@ function applyBoardTheme(){
  MAT.dark.emissive&&MAT.dark.emissive.setHex(t.emD||0);
  MAT.frame.color.setHex(t.frame);
  MAT.light.needsUpdate=MAT.dark.needsUpdate=true;
- trim.material.color.setHex(t.trim);floor.material.color.setHex(t.floor);
+ trim.material.color.setHex(t.trim);
  $('boardSel').value=themeBoard;
 }
 function applyPieceTheme(){
@@ -1796,9 +1952,9 @@ function applyPieceTheme(){
  $('pieceSel').value=themePiece;
 }
 function applyBg(){
- const url=BG_IMAGES[themeBg]||BG_IMAGES.aula;
- document.body.style.backgroundImage=`linear-gradient(rgba(4,10,20,.45),rgba(4,10,20,.62)),url(${url})`;
- wrap.style.backgroundImage=`linear-gradient(rgba(4,10,20,.12),rgba(4,10,20,.30)),url(${url})`;
+ buildRoom(themeBg);
+ document.body.style.backgroundImage='none';
+ wrap.style.backgroundImage='none';wrap.style.background='#0b1e33';
  $('bgSel').value=themeBg;
 }
 function saveTheme(){try{localStorage.setItem('catur3d-tema',JSON.stringify({board:themeBoard,bg:themeBg,piece:themePiece}))}catch(e){}}
@@ -2029,13 +2185,13 @@ canvas.addEventListener('pointermove',e=>{
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pointers.size===2){
   const p=[...pointers.values()];const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
-  if(pinchDist>0)camDistT=Math.max(6,Math.min(22,camDistT*pinchDist/d));
+  if(pinchDist>0)camDistT=Math.max(5,Math.min(27,camDistT*pinchDist/d));
   pinchDist=d;return;
  }
  if(downInfo&&Math.hypot(e.clientX-downInfo.x,e.clientY-downInfo.y)>8)downInfo.moved=true;
  if(downInfo&&downInfo.moved){
   camThetaT-=dx*0.008;
-  camPhiT=Math.max(0.25,Math.min(Math.PI/2-0.12,camPhiT-dy*0.006));
+  camPhiT=Math.max(0.18,Math.min(1.45,camPhiT-dy*0.006));
  }
 });
 function endPointer(e){
@@ -2046,7 +2202,7 @@ function endPointer(e){
 }
 canvas.addEventListener('pointerup',endPointer);
 canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(pointers.size===0)downInfo=null});
-canvas.addEventListener('wheel',e=>{e.preventDefault();camDistT=Math.max(6,Math.min(22,camDistT*(e.deltaY>0?1.1:0.9)))},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();camDistT=Math.max(5,Math.min(27,camDistT*(e.deltaY>0?1.1:0.9)))},{passive:false});
 $('camBtn').onclick=()=>resetCamera();
 
 function newGame(){
@@ -2078,15 +2234,17 @@ $('pgnBtn').onclick=e=>copyText(pgn()||'(belum ada langkah)',e.target);
 $('fenBtn').onclick=e=>copyText(E.toFEN(state),e.target);
 
 function resize(){
- const w=wrap.clientWidth,h=wrap.clientHeight;
- renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
+ renderer.setSize(w,h,false);camera.aspect=w/h;
+ camera.fov=camera.aspect<0.7?58:camera.aspect<1?50:42;
+ camera.updateProjectionMatrix();
 }
 addEventListener('resize',resize);resize();
 function loop(){requestAnimationFrame(loop);applyCamera();renderer.render(scene,camera)}
 if(load()){legalCache=E.legalMoves(state)}else legalCache=E.legalMoves(state);
 camDist=camDistT=defaultDist();
 if(flipped)camTheta=camThetaT=Math.PI;
-applyThemes();render();loop();maybeCpu();
+applyThemes();render();loop();
 
 /* indikator geser tab mode + toast (transitions-dev) */
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2106,8 +2264,8 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 })();
 /* hook uji otomatis */
 window.__catur3d={E,getState:()=>state,tap:tapSquare,cam:()=>({theta:camThetaT,phi:camPhiT,dist:camDistT}),
- orbit:(dth,dph)=>{camThetaT+=dth;camPhiT=Math.max(0.25,Math.min(Math.PI/2-0.12,camPhiT+dph))},
- zoom:f=>{camDistT=Math.max(6,Math.min(22,camDistT*f))},sans:()=>sans.slice(),themes:()=>({board:themeBoard,bg:themeBg,piece:themePiece}),setThemes:(b,g,pc)=>{if(b)themeBoard=b;if(g)themeBg=g;if(pc)themePiece=pc;applyThemes();render();}};
+ orbit:(dth,dph)=>{camThetaT+=dth;camPhiT=Math.max(0.18,Math.min(1.45,camPhiT+dph))},
+ zoom:f=>{camDistT=Math.max(5,Math.min(27,camDistT*f))},sans:()=>sans.slice(),themes:()=>({board:themeBoard,bg:themeBg,piece:themePiece}),setThemes:(b,g,pc)=>{if(b)themeBoard=b;if(g)themeBg=g;if(pc)themePiece=pc;applyThemes();render();}};
 </script>
 <style id="fsStyle">
 #fsExit{position:fixed;top:10px;right:10px;z-index:220;display:none;width:auto;padding:10px 14px;border-radius:999px;background:#000c;color:#ffe9b0;border:1px solid #ffd977aa;font-weight:800;box-shadow:0 8px 24px #000a}
@@ -2142,7 +2300,7 @@ html.fs-fallback .wrap{position:fixed;inset:0;z-index:150;background:inherit}
   var el=document.documentElement;
   try{
    var p=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;
-   if(p&&p.catch)p.catch(function(){try{el.requestFullscreen()}catch(e){fallback()}});
+   if(p&&p.catch)p.catch(function(){try{var q=el.requestFullscreen();if(q&&q.catch)q.catch(fallback)}catch(e){fallback()}});
    if(!el.requestFullscreen)fallback();
   }catch(e){try{el.requestFullscreen()}catch(e2){fallback()}}
  }
@@ -2162,12 +2320,6 @@ html.fs-fallback .wrap{position:fixed;inset:0;z-index:150;background:inherit}
   fsBtn.addEventListener('click',toggle);
   newBtn.parentElement.appendChild(fsBtn);
  }
- ['newBtn','againBtn','modeCpu','mode2p'].forEach(function(id){
-  var b=document.getElementById(id);
-  if(b)b.addEventListener('click',function(){autoDone=false;auto()});
- });
- var board=document.getElementById('gl')||document.getElementById('board');
- if(board)board.addEventListener('pointerdown',auto,{capture:true});
  window.__fs={enter:enter,exit:exit,toggle:toggle,isOn:function(){return !!document.fullscreenElement||document.documentElement.classList.contains('fs-fallback')}};
  sync();
 })();
@@ -2238,5 +2390,340 @@ html.no-help .sq .dot,html.no-help .sq .ring{display:none!important}
  window.__help={toggle:toggle,isOn:function(){return on},hint:function(){return lastHint}};
  sync();
 })();
+</script>
+<!-- ===== SHELL BARU: menu pembuka + HUD layar penuh + pengaturan ===== -->
+<style id="shellStyle">
+.wrap{display:none!important}
+#fsExit,#helpFloat{display:none!important}
+.modal{z-index:400}
+#toast{z-index:500}
+#stage{position:fixed;inset:0;display:none;background:#0b1e33}
+body.playing #stage{display:block}
+body.playing{overflow:hidden}
+#stage #glWrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;border-radius:0;box-shadow:none}
+#stage .hint,#stage #camBtn{display:none!important}
+#menuScreen{position:fixed;inset:0;z-index:300;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ background:radial-gradient(130% 80% at 50% -10%,#2a5a86 0%,#123a5c 42%,#081c30 78%,#04101e 100%);color:#f5ead2}
+body.playing #menuScreen{display:none}
+.menuInner{max-width:520px;margin:0 auto;padding:26px 16px calc(26px + env(safe-area-inset-bottom))}
+.menuBadge{font-size:54px;text-align:center;line-height:1;text-shadow:0 6px 24px #000a}
+.menuInner h1{font-size:36px;letter-spacing:1px;margin:6px 0 2px}
+.menuSub{text-align:center;opacity:.9;font-size:13.5px;line-height:1.55;margin-bottom:18px}
+.modeCard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-bottom:10px;
+ padding:15px 16px;border-radius:18px;background:#ffffff12;border:2px solid #ffd9772e;color:#f5ead2}
+.modeCard .ic{font-size:30px;flex:none}
+.modeCard b{font-size:17px;display:block}
+.modeCard span{font-size:12.5px;opacity:.85;font-weight:500;display:block;margin-top:2px;line-height:1.4}
+.modeCard.on{background:linear-gradient(180deg,#ffd977,#e9b949);color:#231a04;border-color:#ffe9a8}
+.menuPanel{background:#ffffff10;border:1px solid #ffd97730;border-radius:18px;padding:14px;margin:12px 0}
+.menuPanel .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menuPanel label{font-size:12.5px;opacity:.92}
+.menuPanel select,.menuPanel input,.setPanel select,.setPanel input{font:inherit;font-size:14px;font-weight:600;border-radius:12px;
+ padding:11px;background:#0d2c44;color:#f5ead2;border:1px solid #ffd97755;width:100%;min-height:47px;min-width:0}
+.menuPanel .note,.setPanel .note{font-size:12.5px;opacity:.88;line-height:1.5;margin:8px 0 0}
+#startBtn{width:100%;font-size:19px;padding:17px;border-radius:18px;margin-top:6px;
+ background:linear-gradient(180deg,#ffe9a8,#e9b949);color:#231a04;box-shadow:0 12px 30px #0009}
+details.apiBox{background:#ffffff0d;border:1px solid #ffd97730;border-radius:18px;padding:4px 14px 12px;margin:12px 0}
+details.apiBox summary{font-weight:800;padding:11px 2px;cursor:pointer;color:#ffd977}
+details.apiBox .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menuFoot{text-align:center;font-size:12.5px;opacity:.85;margin-top:16px;line-height:1.7}
+/* HUD saat main: bar atas & bawah terpisah, tidak tumpang tindih */
+#hud{position:fixed;inset:0;z-index:200;display:none;pointer-events:none}
+body.playing #hud{display:block}
+.hudTop{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;
+ padding:calc(8px + env(safe-area-inset-top)) 10px 8px;pointer-events:none}
+.hudBtn{flex:none;width:48px;height:48px;min-height:48px;padding:0;border-radius:15px;font-size:21px;
+ background:#04101ed9;border:1px solid #ffd97777;color:#ffe9b0;pointer-events:auto;box-shadow:0 6px 18px #0008}
+#statusSlot{flex:1;min-width:0;background:#04101ed9;border:1px solid #ffd97755;border-radius:15px;
+ padding:6px 10px;pointer-events:auto;box-shadow:0 6px 18px #0008}
+#statusSlot #status{font-size:15.5px;padding:3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capPill{position:absolute;left:10px;max-width:72vw;background:#04101eb8;border-radius:12px;
+ padding:2px 8px;pointer-events:none;min-height:0}
+.capPill .captured{min-height:26px;padding:1px 0}
+.capPill .captured img{width:24px;height:24px}
+#capTopSlot{top:calc(64px + env(safe-area-inset-top))}
+.hudBottom{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:flex-end;
+ padding:8px 10px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+#capBottomSlot{position:static;flex:none}
+#arenaStatusSlot{flex:1;min-width:0;display:none;background:#04101ed9;border:1px solid #ffd97755;
+ border-radius:13px;padding:8px 11px;font-size:13px;font-weight:700;color:#ffe9b0;pointer-events:auto;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#arenaStatusSlot #arenaStatus{padding:0;min-height:0;text-align:left;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pauseSlot{display:none;flex:none;pointer-events:auto}
+#pauseSlot button{flex:none;min-height:44px;padding:10px 14px;border-radius:13px;background:#04101ed9;border:1px solid #ffd97777}
+#hudHint{position:absolute;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);
+ background:#04101ec9;color:#ffe9b0;border:1px solid #ffd97766;border-radius:999px;padding:8px 15px;
+ font-size:12.5px;font-weight:700;white-space:nowrap;pointer-events:none;transition:opacity .6s ease}
+#hintBar{bottom:calc(118px + env(safe-area-inset-bottom))!important;z-index:210}
+/* lembar pengaturan & riwayat */
+.sheet{position:fixed;inset:0;z-index:350;display:none}
+.sheet.open{display:block}
+.sheet .backdrop{position:absolute;inset:0;background:#000a}
+.setPanel{position:absolute;top:0;right:0;bottom:0;width:min(88vw,380px);overflow-y:auto;
+ background:#0d2742;border-left:1px solid #ffd97755;padding:16px 16px calc(20px + env(safe-area-inset-bottom));
+ color:#f5ead2;animation:sheetIn 280ms cubic-bezier(.23,1,.32,1) both}
+@keyframes sheetIn{from{transform:translateX(40px);opacity:0}}
+.setPanel h2{margin:2px 0 12px;color:#ffd977;font-size:21px}
+.setPanel h3{margin:18px 0 8px;color:#ffd977;font-size:14px;letter-spacing:.4px;text-transform:uppercase}
+.setPanel .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.setPanel label{font-size:12.5px;opacity:.92}
+.setBtns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.setBtns button{min-height:50px;border-radius:14px;font-size:14px}
+.setBtns .wide{grid-column:1/-1}
+#movesPanel{position:absolute;left:0;right:0;bottom:0;max-height:52dvh;overflow-y:auto;
+ background:#0d2742f5;border-top:1px solid #ffd97755;border-radius:20px 20px 0 0;
+ padding:16px 18px calc(18px + env(safe-area-inset-bottom));color:#f5ead2;
+ animation:sheetUp 280ms cubic-bezier(.23,1,.32,1) both}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}}
+#movesPanel h2{margin:0 0 8px;color:#ffd977;font-size:18px}
+#movesPanel #moves{max-height:none;font-size:15.5px}
+@media(prefers-reduced-motion:reduce){.setPanel,#movesPanel{animation:none}}
+</style>
+<div id="stage"></div>
+<div id="menuScreen"><div class="menuInner">
+ <div class="menuBadge">♞</div>
+ <h1>CATUR 3D IRVAN</h1>
+ <div class="menuSub">Aturan lengkap: rokade • en passant • promosi • remis<br>Pilih mode dulu, papan tampil saat main.</div>
+ <button class="modeCard on" data-kind="cpu" type="button"><span class="ic">🤖</span><span><b>Lawan AI</b><span>Main melawan komputer — pilih AI-nya di bawah</span></span></button>
+ <button class="modeCard" data-kind="2p" type="button"><span class="ic">👥</span><span><b>Berdua (vs Teman)</b><span>Dua orang bergantian di HP yang sama</span></span></button>
+ <button class="modeCard" data-kind="arena" type="button"><span class="ic">🏟️</span><span><b>AI vs AI</b><span>Tonton dua AI bertanding: Stockfish, Lozza, API AI</span></span></button>
+ <div class="menuPanel" id="cfgCpu">
+  <div class="grid">
+   <div><label>Lawan AI</label><select id="menuAi"></select></div>
+   <div><label>Main sebagai</label><select id="menuSide">
+    <option value="w">♔ Putih</option><option value="b">♚ Hitam</option><option value="r">🎲 Acak</option></select></div>
+  </div>
+  <p class="note" id="cpuNote">Bawaan Mudah/Sedang/Sulit jalan langsung. Lozza &amp; Stockfish dimuat saat pertama dipakai. API AI butuh API key di kotak di bawah.</p>
+ </div>
+ <div class="menuPanel" id="cfg2p" style="display:none">
+  <p class="note" style="margin:0">Putih jalan dulu. Ketuk bidak untuk memilih, ketuk kotak tujuan untuk jalan. Geser jari untuk memutar kamera, cubit untuk zoom.</p>
+ </div>
+ <div class="menuPanel" id="cfgArena" style="display:none">
+  <div class="grid">
+   <div id="slotArenaWhite"></div>
+   <div id="slotArenaBlack"></div>
+   <div id="slotArenaSpeed"></div>
+  </div>
+  <p class="note">Pilih pemain Putih &amp; Hitam. Manusia juga bisa dipilih untuk ikut campur satu sisi.</p>
+ </div>
+ <details class="apiBox" id="apiDetails">
+  <summary>🔑 API AI — isi API key (opsional)</summary>
+  <div class="grid">
+   <div id="slotApiProvider"></div>
+   <div id="slotApiModel"></div>
+   <div id="slotApiModelCustom"></div>
+   <div id="slotApiBase"></div>
+  </div>
+  <div style="height:10px"></div>
+  <div id="slotApiKey"></div>
+  <p class="note">Key hanya tersimpan di browser HP ini (localStorage) dan dikirim langsung ke provider pilihanmu. Jangan kirim API key lewat chat.</p>
+ </details>
+ <button id="startBtn" type="button">▶ &nbsp;MULAI MAIN</button>
+ <div class="menuFoot">Saat main: geser = putar kamera • cubit = zoom jauh/dekat • ⚙️ = pengaturan<br>
+ Versi papan datar: <a href="catur.htm">catur.htm</a></div>
+</div></div>
+<div id="hud">
+ <div class="hudTop">
+  <button class="hudBtn" id="hudMenu" type="button" title="Kembali ke menu">☰</button>
+  <div id="statusSlot"></div>
+  <button class="hudBtn" id="hudMoves" type="button" title="Riwayat langkah">📜</button>
+  <button class="hudBtn" id="hudGear" type="button" title="Pengaturan">⚙️</button>
+ </div>
+ <div class="capPill" id="capTopSlot"></div>
+ <div id="hudHint">👆 geser putar • 🤏 cubit zoom • ketuk bidak</div>
+ <div class="hudBottom">
+  <div class="capPill" id="capBottomSlot"></div>
+  <div id="arenaStatusSlot"></div>
+  <div id="pauseSlot"></div>
+ </div>
+</div>
+<div class="sheet" id="settingsSheet"><div class="backdrop" data-close="settingsSheet"></div>
+ <div class="setPanel">
+  <h2>⚙️ Pengaturan</h2>
+  <h3>Tampilan</h3>
+  <div class="grid">
+   <div id="slotBg"></div>
+   <div id="slotBoard"></div>
+   <div id="slotPiece"></div>
+   <div><label>Bantuan pemula</label><button id="setHelp" type="button" style="width:100%">💡 Bantuan: Nyala</button></div>
+  </div>
+  <h3>Permainan</h3>
+  <div class="setBtns">
+   <button id="setUndo" type="button">↩ Undo</button>
+   <button id="setFlip" type="button">⇅ Balik Papan</button>
+   <button id="setCam" type="button">⟲ Reset Kamera</button>
+   <button id="setRestart" type="button">🔄 Game Baru</button>
+   <button id="setPgn" type="button">Salin PGN</button>
+   <button id="setFen" type="button">Salin FEN</button>
+  </div>
+  <h3>API AI</h3>
+  <div class="grid">
+   <div><label>Provider</label><select id="setApiProvider">
+    <option value="gemini">Gemini (Google)</option><option value="openai">OpenAI-compatible</option></select></div>
+   <div><label>Model</label><select id="setApiModel">
+    <option value="gemini-2.5-flash">gemini-2.5-flash</option><option value="gemini-2.5-pro">gemini-2.5-pro</option>
+    <option value="gpt-4o-mini">gpt-4o-mini</option><option value="gpt-4o">gpt-4o</option></select></div>
+  </div>
+  <div style="height:10px"></div>
+  <label>API key kamu (hanya di browser ini)</label>
+  <input id="setApiKey" type="password" autocomplete="off" placeholder="Tempel API key — jangan kirim lewat chat">
+  <p class="note">Tersimpan di localStorage HP ini saja, sama seperti isian di menu.</p>
+  <h3>Layar</h3>
+  <div class="setBtns">
+   <button id="setFs" type="button">⛶ Layar Penuh</button>
+   <button id="setMenu" type="button">☰ Kembali ke Menu</button>
+   <button id="setClose" type="button" class="wide gold">Tutup Pengaturan</button>
+  </div>
+ </div>
+</div>
+<div class="sheet" id="movesSheet"><div class="backdrop" data-close="movesSheet"></div>
+ <div id="movesPanel"><h2>📜 Riwayat Langkah</h2><div id="movesSlot"></div></div>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+"use strict";
+const $s=id=>document.getElementById(id);
+const move=(id,slot)=>{const el=$s(id),sl=$s(slot);if(el&&sl)sl.appendChild(el);return el};
+const moveParent=(id,slot)=>{const el=$s(id),sl=$s(slot);if(el&&sl&&el.parentElement)sl.appendChild(el.parentElement);return el};
+/* pindahkan kontrol lama ke menu/HUD/pengaturan (listener & ID tetap) */
+move('glWrap','stage');
+move('status','statusSlot');move('capTop','capTopSlot');move('capBottom','capBottomSlot');
+move('moves','movesSlot');
+moveParent('arenaWhite','slotArenaWhite');moveParent('arenaBlack','slotArenaBlack');
+moveParent('arenaSpeed','slotArenaSpeed');
+moveParent('apiProvider','slotApiProvider');moveParent('apiModel','slotApiModel');
+moveParent('apiModelCustom','slotApiModelCustom');
+(function(){const k=$s('apiKey');if(k){const lab=document.createElement('label');
+ lab.textContent='API key kamu (isi sendiri di HP ini)';$s('slotApiKey').appendChild(lab);$s('slotApiKey').appendChild(k);}
+ const b=$s('apiBase');if(b){const lab=document.createElement('label');
+ lab.textContent='Base URL OpenAI-compatible';$s('slotApiBase').appendChild(lab);$s('slotApiBase').appendChild(b);}})();
+move('arenaStatus','arenaStatusSlot');move('arenaPause','pauseSlot');
+moveParent('bgSel','slotBg');moveParent('boardSel','slotBoard');moveParent('pieceSel','slotPiece');
+/* label tema yang ikut pindah: rapikan teksnya */
+const AI_OPTS=[['builtin1','🤖 Bawaan Mudah'],['builtin2','🤖 Bawaan Sedang'],['builtin3','🤖 Bawaan Sulit'],
+ ['lozza','🐎 Lozza 12'],['sf1200','🐟 Stockfish ±1200'],['sf1800','🐟 Stockfish ±1800'],
+ ['sf2400','🐟 Stockfish ±2400'],['sfmax','🐟 Stockfish Maksimal'],['api','✨ API AI (Gemini dll)'],['random','🎲 Acak']];
+const menuAi=$s('menuAi');
+for(const[v,t]of AI_OPTS){const o=document.createElement('option');o.value=v;o.textContent=t;menuAi.appendChild(o)}
+menuAi.value='builtin2';
+let kind='cpu';
+function setKind(k){kind=k;
+ document.querySelectorAll('.modeCard').forEach(b=>b.classList.toggle('on',b.dataset.kind===k));
+ $s('cfgCpu').style.display=k==='cpu'?'':'none';
+ $s('cfg2p').style.display=k==='2p'?'':'none';
+ $s('cfgArena').style.display=k==='arena'?'':'none';
+}
+document.querySelectorAll('.modeCard').forEach(b=>b.onclick=()=>setKind(b.dataset.kind));
+function toast(m){if(window.__toast)__toast(m)}
+function needApiKey(){const k=$s('apiKey');return !(k&&k.value.trim())}
+function warnApi(){const d=$s('apiDetails');d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'});
+ toast('🔑 Isi API key dulu di kotak API AI');setTimeout(()=>{const k=$s('apiKey');if(k)k.focus()},350)}
+let hintTimer=null;
+function showStage(){
+ document.body.classList.add('playing');
+ dispatchEvent(new Event('resize'));
+ const hint=$s('hudHint');hint.style.opacity='1';
+ clearTimeout(hintTimer);hintTimer=setTimeout(()=>hint.style.opacity='0',6500);
+}
+function enterFs(){if(window.__fs&&!__fs.isOn())__fs.enter()}
+function startGame(){
+ if(typeof animating!=='undefined'&&animating){setTimeout(startGame,400);return true}
+ if(kind==='2p'&&window.__arena&&__arena.running)$s('arenaPause').click();
+ if(kind==='cpu'){
+  const ai=menuAi.value;
+  if(ai==='api'&&needApiKey()){warnApi();return false}
+  let side=$s('menuSide').value;if(side==='r')side=Math.random()<0.5?'w':'b';
+  $s('arenaWhite').value=side==='w'?'human':ai;
+  $s('arenaBlack').value=side==='b'?'human':ai;
+ }else if(kind==='arena'){
+  const w=$s('arenaWhite').value,b=$s('arenaBlack').value;
+  if((w==='api'||b==='api')&&needApiKey()){warnApi();return false}
+ }
+ showStage();enterFs();
+ setTimeout(()=>{dispatchEvent(new Event('resize'));if(typeof resetCamera==='function')resetCamera()},80);
+ setTimeout(()=>{dispatchEvent(new Event('resize'))},420);
+ if(kind==='2p'){
+  $s('arenaWhite').value='human';$s('arenaBlack').value='human';
+  mode='2p';flipped=false;human='w';
+  state=E.createInitialState();history=[];sans=[];selected=null;lastMove=null;
+  thinking=false;gameOver=false;legalCache=E.legalMoves(state);
+  $s('resultModal').classList.remove('show');
+  resetCamera();render();
+ }else if(window.__arena){__arena.start()}
+ syncHud();
+ return true;
+}
+$s('startBtn').onclick=startGame;
+function backToMenu(){
+ if(window.__arena&&__arena.running)$s('arenaPause').click();
+ closeSheet('settingsSheet');closeSheet('movesSheet');
+ document.body.classList.remove('playing');
+ if(window.__fs&&__fs.isOn())__fs.exit();
+ dispatchEvent(new Event('resize'));
+}
+$s('hudMenu').onclick=backToMenu;
+$s('setMenu').onclick=backToMenu;
+function openSheet(id){$s(id).classList.add('open');if(id==='settingsSheet')syncSettings()}
+function closeSheet(id){$s(id).classList.remove('open')}
+$s('hudGear').onclick=()=>openSheet('settingsSheet');
+$s('hudMoves').onclick=()=>openSheet('movesSheet');
+$s('setClose').onclick=()=>closeSheet('settingsSheet');
+document.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>closeSheet(el.dataset.close));
+function syncHud(){
+ const bothAi=kind==='arena'&&$s('arenaWhite').value!=='human'&&$s('arenaBlack').value!=='human';
+ $s('pauseSlot').style.display=bothAi?'block':'none';
+ $s('arenaStatusSlot').style.display=kind==='2p'?'none':'block';
+ for(const id of['capTopSlot','capBottomSlot']){const el=$s(id);
+  el.style.display=el.querySelector('img,.diff')?'block':'none'}
+ $s('setFs').textContent=(window.__fs&&__fs.isOn())?'✕ Keluar Layar Penuh':'⛶ Layar Penuh';
+ const helpOn=!window.__help||__help.isOn();
+ $s('setHelp').textContent=helpOn?'💡 Bantuan: Nyala':'💡 Bantuan: Mati';
+ $s('setHelp').classList.toggle('on',helpOn);
+}
+function syncSettings(){
+ syncHud();
+ $s('setApiProvider').value=$s('apiProvider').value;
+ $s('setApiModel').value=$s('apiModel').value;
+ $s('setApiKey').value=$s('apiKey').value;
+}
+setInterval(()=>{if(document.body.classList.contains('playing'))syncHud()},900);
+document.addEventListener('fullscreenchange',()=>setTimeout(()=>{dispatchEvent(new Event('resize'));syncHud()},120));
+/* pengaturan */
+$s('setHelp').onclick=()=>{if(window.__help)__help.toggle();syncHud()};
+$s('setCam').onclick=()=>{resetCamera();closeSheet('settingsSheet');toast('⟲ Kamera direset')};
+$s('setFlip').onclick=()=>{$s('flipBtn').click();closeSheet('settingsSheet')};
+$s('setPgn').onclick=()=>{const b=$s('pgnBtn');if(b)b.click()};
+$s('setFen').onclick=()=>{const b=$s('fenBtn');if(b)b.click()};
+$s('setFs').onclick=()=>{if(window.__fs)__fs.toggle();setTimeout(syncHud,250)};
+$s('setRestart').onclick=()=>{closeSheet('settingsSheet');$s('resultModal').classList.remove('show');startGame()};
+$s('setUndo').onclick=()=>{
+ if(thinking||animating||!history.length){toast('Belum ada langkah untuk di-undo');return}
+ const wasRunning=window.__arena&&__arena.running;
+ if(wasRunning)$s('arenaPause').click();
+ const steps=kind==='cpu'?2:1;
+ for(let i=0;i<steps&&history.length;i++)$s('undoBtn').click();
+ if(kind==='cpu'&&wasRunning)$s('arenaPause').click();
+ else if(kind==='arena'&&wasRunning)toast('⏸ Dijeda — tekan ▶ Lanjut untuk meneruskan');
+ closeSheet('settingsSheet');
+};
+/* API di pengaturan <-> menu (sumber sama: input arena + localStorage) */
+function bindApiDup(setId,origId){const a=$s(setId),b=$s(origId);if(!a||!b)return;
+ a.addEventListener('input',()=>{b.value=a.value;b.dispatchEvent(new Event('input'));b.dispatchEvent(new Event('change'))});
+ a.addEventListener('change',()=>{b.value=a.value;b.dispatchEvent(new Event('change'))});}
+bindApiDup('setApiKey','apiKey');bindApiDup('setApiProvider','apiProvider');bindApiDup('setApiModel','apiModel');
+/* modal hasil: Main Lagi = ulang mode yang sama */
+$s('againBtn').onclick=()=>{$s('resultModal').classList.remove('show');startGame()};
+dispatchEvent(new Event('resize'));
+window.__shell={start:startGame,backToMenu,openSettings:()=>openSheet('settingsSheet'),
+ closeSettings:()=>closeSheet('settingsSheet'),setKind,kind:()=>kind,
+ setCam:(d,phi,theta)=>{if(d!=null)camDistT=d;if(phi!=null)camPhiT=phi;if(theta!=null)camThetaT=theta},
+ camNow:()=>({dist:camDist,phi:camPhi,theta:camTheta})};
+/* tautan uji/pratinjau: #main langsung main, #zoomout lihat meja+ruangan */
+if(location.hash==='#main'||location.hash==='#zoomout'||location.hash==='#settings'){
+ setKind('cpu');startGame();
+ if(location.hash==='#zoomout')setTimeout(()=>{camDistT=26;camPhiT=0.92},150);
+ if(location.hash==='#settings')setTimeout(()=>openSheet('settingsSheet'),600);
+}
+});
 </script>
 </body></html>
