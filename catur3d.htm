@@ -76,6 +76,18 @@ select:active{transform:scale(.98)}
 #menuScreen::before{content:'';position:fixed;inset:0;z-index:-2;background:var(--menu-bg,none) center/cover no-repeat,radial-gradient(130% 80% at 50% -10%,#2a5a86 0%,#123a5c 42%,#081c30 78%,#04101e 100%)}
 #menuScreen::after{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(4,16,30,.72),rgba(4,16,30,.86));pointer-events:none}
 body{background-attachment:scroll!important}
+
+/* ===== PERF: scroll menu mulus di HP ===== */
+#menuScreen{overscroll-behavior:contain;scrollbar-width:none}
+#menuScreen::before{transform:translateZ(0)}
+#menuScreen::after{transform:translateZ(0)}
+.menuInner{position:relative;z-index:1}
+.modeCard{background:#123a5cf2}
+.modeCard.on{background:linear-gradient(180deg,#ffd977,#e9b949)}
+.menuPanel,details.apiBox{background:#0d2c44f2}
+#startBtn{box-shadow:0 6px 16px #0007}
+.menuBadge{text-shadow:none}
+.hudBtn,#statusSlot,#arenaStatusSlot{box-shadow:0 3px 10px #0006}
 </style></head><body>
 <div class="wrap">
 <h1>♞ CATUR 3D IRVAN</h1>
@@ -352,7 +364,7 @@ window.__arena={start:startArena,schedule:scheduleArena,
 <p class="small">Versi papan datar: <a href="catur.htm">catur.htm</a></p>
 </div>
 <div class="modal" id="promoModal"><div class="card"><h2>Promosi Pion</h2><div>Pilih bidak pengganti:</div><div class="promoRow" id="promoRow"></div></div></div>
-<div class="modal" id="resultModal"><div class="card"><h2 id="resultTitle">Selesai</h2><p id="resultText"></p><div class="row"><button id="againBtn" class="gold">Main Lagi</button><button id="closeResult">Lihat Papan</button></div></div></div>
+<div class="modal" id="resultModal"><div class="card"><h2 id="resultTitle">Selesai</h2><div id="resultNames"></div><p id="resultText"></p><div class="row"><button id="againBtn" class="gold">▶ Main Lagi</button><button id="resultMenuBtn">☰ Menu</button><button id="closeResult">Lihat Papan</button></div></div></div>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
@@ -1674,7 +1686,7 @@ function capHTML(list,dv){return list.map(k=>`<img src="${SPRITES[k]}" alt="${k}
 const canvas=$('gl'),wrap=$('glWrap');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setClearColor(0x000000,0);
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<700?1.25:1.5));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 const scene=new THREE.Scene();
 scene.background=null;
@@ -1988,9 +2000,9 @@ function applyBg(){
  $('bgSel').value=themeBg;
  const mb=document.getElementById('menuBg');if(mb)mb.value=themeBg;
  const ms=document.getElementById('menuScreen');
- if(ms){if(BG_IMAGES[themeBg]){ms.style.backgroundImage='linear-gradient(rgba(4,16,30,.72),rgba(4,16,30,.86)),url('+BG_IMAGES[themeBg]+')';
-   ms.style.backgroundSize='cover';ms.style.backgroundPosition='center';}
-  else{ms.style.removeProperty('--menu-bg');ms.style.backgroundImage='';}}
+ if(ms){ms.style.backgroundImage='';ms.style.backgroundSize='';ms.style.backgroundPosition='';
+  if(BG_IMAGES[themeBg])ms.style.setProperty('--menu-bg','url('+BG_IMAGES[themeBg]+')');
+  else ms.style.removeProperty('--menu-bg');}
 }
 function saveTheme(){try{localStorage.setItem('catur3d-tema',JSON.stringify({board:themeBoard,bg:themeBg,piece:themePiece}))}catch(e){}}
 function loadTheme(){try{const d=JSON.parse(localStorage.getItem('catur3d-tema'));if(d){themeBoard=d.board||themeBoard;themeBg=d.bg||themeBg;themePiece=d.piece||themePiece;}}catch(e){}}
@@ -2120,6 +2132,10 @@ function animateMove(move,done){
  let capG=null;
  if(move.isEnPassant)capG=pieceMeshes[move.from.r+','+move.to.c];
  else if(state.board[move.to.r][move.to.c])capG=pieceMeshes[move.to.r+','+move.to.c];
+ let capTarget=null,capStart=null;
+ if(capG){const capSq=move.isEnPassant?state.board[move.from.r][move.to.c]:state.board[move.to.r][move.to.c];
+  if(capSq&&window.__capTarget)capTarget=window.__capTarget(capSq);
+  capStart={x:capG.position.x,z:capG.position.z};}
  let rookG=null,rookA=null,rookB=null;
  if(move.isCastle){
    const rc=move.to.c===6?7:0,rd=move.to.c===6?5:3;
@@ -2132,7 +2148,12 @@ function animateMove(move,done){
   g.position.x=a.x+(b.x-a.x)*e;g.position.z=a.z+(b.z-a.z)*e;
   g.position.y=Math.sin(k*Math.PI)*(REDUCED?0:0.55);
   if(rookG){rookG.position.x=rookA.x+(rookB.x-rookA.x)*e;rookG.position.z=rookA.z+(rookB.z-rookA.z)*e;rookG.position.y=Math.sin(k*Math.PI)*0.4;}
-  if(capG){capG.scale.set(16*Math.max(0.01,1-e),12.5*Math.max(0.01,1-e),16*Math.max(0.01,1-e));capG.position.y=-0.35*e;}
+  if(capG&&capTarget){const f=1-(1-0.72)*e;
+   capG.position.x=capStart.x+(capTarget.x-capStart.x)*e;
+   capG.position.z=capStart.z+(capTarget.z-capStart.z)*e;
+   capG.position.y=capTarget.y*e+Math.sin(k*Math.PI)*0.9;
+   capG.scale.set(16*f,12.5*f,16*f);}
+  else if(capG){capG.scale.set(16*Math.max(0.01,1-e),12.5*Math.max(0.01,1-e),16*Math.max(0.01,1-e));capG.position.y=-0.35*e;}
   if(k<1)requestAnimationFrame(step);
   else{animating=false;done();}
  }
@@ -2164,7 +2185,8 @@ function doMove(move){
   state=E.applyMove(state,move);lastMove=move;selected=null;legalCache=E.legalMoves(state);
   render();
   const st=E.gameStatus(state);
-  if(st.over){$('resultTitle').textContent=st.checkmate?'Skakmat! 🏆':'Remis';$('resultText').textContent=statusText();setTimeout(()=>$('resultModal').classList.add('show'),350);return}
+  if(window.__chessSound&&!st.over){try{__chessSound.play(st.inCheck?'check':move.isCastle?'castle':move.promotion?'promote':(move.captured||move.isEnPassant)?'capture':'move')}catch(e){}}
+  if(st.over){if(window.__showResult)window.__showResult(st);else{$('resultTitle').textContent=st.checkmate?'Skakmat! 🏆':'Remis';$('resultText').textContent=statusText();setTimeout(()=>$('resultModal').classList.add('show'),350)}return}
   maybeCpu();
  });
 }
@@ -2287,14 +2309,16 @@ async function copyText(t,btn){try{await navigator.clipboard.writeText(t);const 
 $('pgnBtn').onclick=e=>copyText(pgn()||'(belum ada langkah)',e.target);
 $('fenBtn').onclick=e=>copyText(E.toFEN(state),e.target);
 
+let __lastW=0,__lastH=0;
 function resize(){
  const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
+ if(w===__lastW&&h===__lastH)return;__lastW=w;__lastH=h;
  renderer.setSize(w,h,false);camera.aspect=w/h;
  camera.fov=camera.aspect<0.7?58:camera.aspect<1?50:42;
  camera.updateProjectionMatrix();
 }
 addEventListener('resize',()=>{resize();if(window.__dirty)__dirty()});resize();
-let __needRender=30;window.__dirty=function(){__needRender=30};function loop(){requestAnimationFrame(loop);const ct=camTheta,cp=camPhi,cd=camDist;applyCamera();const camMoving=Math.abs(camTheta-ct)+Math.abs(camPhi-cp)+Math.abs(camDist-cd)>0.00005;if(document.body.classList.contains('playing')&&(camMoving||animating||__needRender>0)){if(__needRender>0)__needRender--;renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera)}}
+let __needRender=30;window.__dirty=function(){__needRender=30};function loop(){requestAnimationFrame(loop);if(!document.body.classList.contains('playing'))return;const ct=camTheta,cp=camPhi,cd=camDist;applyCamera();const camMoving=Math.abs(camTheta-ct)+Math.abs(camPhi-cp)+Math.abs(camDist-cd)>0.00005;if(camMoving||animating||__needRender>0){const dirty=__needRender>0;if(dirty)__needRender--;if(animating||dirty)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera)}}
 if(load()){legalCache=E.legalMoves(state)}else legalCache=E.legalMoves(state);
 camDist=camDistT=defaultDist();
 if(flipped)camTheta=camThetaT=Math.PI;
@@ -2800,4 +2824,203 @@ if(location.hash==='#main'||location.hash==='#zoomout'||location.hash==='#settin
 }
 });
 </script>
-<script>(function(){var b=document.getElementById('setSound');if(!b)return;function sync(){var on=!window.__chessSound||__chessSound.isOn();b.textContent=on?'🔊 Suara: Nyala':'🔇 Suara: Mati';b.classList.toggle('on',on)}b.onclick=function(){if(window.__chessSound)__chessSound.toggle();sync()};sync();setInterval(sync,1500)})();</script></body></html>
+<script>(function(){var b=document.getElementById('setSound');if(!b)return;function sync(){var on=!window.__chessSound||__chessSound.isOn();b.textContent=on?'🔊 Suara: Nyala':'🔇 Suara: Mati';b.classList.toggle('on',on)}b.onclick=function(){if(window.__chessSound)__chessSound.toggle();sync()};sync();setInterval(sync,1500)})();</script><!-- ===== UPGRADE: nama pemain, pemenang jelas, bidak termakan di pinggir papan ===== -->
+<style id="menangStyle">
+#playerTop,#playerBottom{position:absolute;left:10px;right:10px;z-index:205;display:flex;align-items:center;gap:8px;
+ background:#04101ed9;border:1.5px solid #ffd97744;border-radius:14px;padding:7px 11px;pointer-events:none;
+ color:#f5ead2;box-shadow:0 6px 18px #0008;font-size:14px;line-height:1.3}
+#playerTop{top:calc(63px + env(safe-area-inset-top))}
+#playerBottom{bottom:calc(74px + env(safe-area-inset-bottom))}
+#playerTop.turn,#playerBottom.turn{border-color:#ffd977;box-shadow:0 0 0 2px #ffd97755,0 6px 18px #0008}
+#playerTop.winner,#playerBottom.winner{border-color:#7ee787;background:#0a2e1ed9}
+.pChip{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px}
+.pChip.w{background:#f6ecd7;color:#231a04}.pChip.b{background:#201913;color:#f5ead2;border:1px solid #ffd97788}
+.pName{flex:1;min-width:0;font-weight:800;font-size:13.5px;overflow-wrap:anywhere}
+.pName small{display:block;font-weight:600;opacity:.82;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase}
+.pBadge{flex:none;font-weight:800;font-size:11.5px;color:#231a04;background:linear-gradient(180deg,#ffe9a8,#e9b949);
+ border-radius:999px;padding:3px 7px;white-space:nowrap}
+.pBadge.mat{background:#ffffff22;color:#ffd977;border:1px solid #ffd97766}
+#statusSlot #status{font-size:13.5px}
+#capTopSlot{top:calc(118px + env(safe-area-inset-top))!important}
+#capBottomSlot{max-width:56vw;overflow:hidden}
+#pauseSlot button{white-space:nowrap}
+#hudHint{bottom:calc(132px + env(safe-area-inset-bottom))!important}
+#resultModal .card{max-width:440px;padding:26px 20px 20px;border:2px solid #ffd97788;box-shadow:0 24px 60px #000c}
+#resultTitle{font-size:29px;line-height:1.25;margin:0 0 8px;color:#ffd977;overflow-wrap:anywhere}
+#resultNames{font-weight:800;font-size:15.5px;line-height:1.5;background:#ffffff12;border:1px solid #ffd97744;
+ border-radius:14px;padding:10px 12px;margin:10px 0;overflow-wrap:anywhere}
+#resultText{font-size:15px;line-height:1.55;margin:6px 0 16px}
+#resultModal .row{flex-wrap:wrap}
+#resultModal .row button{flex:1 1 30%;min-width:104px}
+</style>
+<script>
+(function(){
+"use strict";
+const $u=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function selText(id){const s=$u(id);if(!s||!s.options||s.selectedIndex<0)return'';return s.options[s.selectedIndex].textContent.trim()}
+function apiName(){const m=($u('apiModelCustom')&&$u('apiModelCustom').value.trim())||($u('apiModel')&&$u('apiModel').value)||'model API';return '✨ API AI ('+m+')'}
+function nameFor(color){
+ try{
+  const wv=$u('arenaWhite')?$u('arenaWhite').value:'',bv=$u('arenaBlack')?$u('arenaBlack').value:'';
+  const val=color==='w'?wv:bv;
+  if(typeof mode!=='undefined'&&mode==='cpu'){
+   if(color===human)return '🧑 Kamu';
+   const ai=$u('menuAi')?$u('menuAi').value:'';
+   if(ai==='api')return apiName();
+   return selText('menuAi')||('🤖 Bawaan '+(diff===1?'Mudah':diff===3?'Sulit':'Sedang'));
+  }
+  if(wv==='human'&&bv==='human')return color==='w'?'🧑 Pemain Putih':'🧑 Pemain Hitam';
+  if(val==='human')return '🧑 Kamu';
+  if(val==='api')return apiName();
+  const t=selText(color==='w'?'arenaWhite':'arenaBlack');
+  if(t)return t;
+ }catch(e){}
+ return color==='w'?'♔ Putih':'♚ Hitam';
+}
+function shortName(color){return nameFor(color).replace(/^[^\p{L}\p{N}]+/u,'').trim()||nameFor(color)}
+/* ---------- bilah pemain atas & bawah ---------- */
+const hud=$u('hud');let barTop=null,barBottom=null;
+if(hud){
+ barTop=document.createElement('div');barTop.id='playerTop';
+ barBottom=document.createElement('div');barBottom.id='playerBottom';
+ hud.appendChild(barTop);hud.appendChild(barBottom);
+}
+let lastBarHTML='';
+function barHTML(color){
+ const st=E.gameStatus(state),cap=capturedLists();
+ const adv=color==='w'?cap.diff:-cap.diff;
+ let badge='';
+ if(st.over&&st.checkmate&&st.winner===color)badge='<span class="pBadge">🏆 Menang</span>';
+ else if(st.over&&!st.checkmate)badge='<span class="pBadge">🤝 Remis</span>';
+ else if(!st.over&&state.turn===color)badge='<span class="pBadge">● Giliran'+(thinking?' • berpikir…':'')+'</span>';
+ const mat=adv>0?'<span class="pBadge mat">Materi +'+adv+'</span>':'';
+ return '<span class="pChip '+color+'">'+(color==='w'?'♔':'♚')+'</span>'+
+  '<span class="pName"><small>'+(color==='w'?'Putih':'Hitam')+'</small>'+esc(nameFor(color))+'</span>'+mat+badge;
+}
+function updateBars(){
+ if(!barTop||!barBottom)return;
+ const topColor=flipped?'w':'b',botColor=flipped?'b':'w';
+ const html=barHTML(topColor)+'|'+barHTML(botColor);
+ if(html!==lastBarHTML){lastBarHTML=html;barTop.innerHTML=barHTML(topColor);barBottom.innerHTML=barHTML(botColor)}
+ const st=E.gameStatus(state);
+ for(const[bar,color]of[[barTop,topColor],[barBottom,botColor]]){
+  bar.classList.toggle('turn',!st.over&&state.turn===color);
+  bar.classList.toggle('winner',!!(st.over&&st.checkmate&&st.winner===color));
+ }
+}
+/* ---------- bidak termakan 3D di pinggir papan, di atas meja ---------- */
+const CAP_SCALE=0.72;
+function capSlot(captor,index){
+ const side=captor==='w'?1:-1,col=index%8,row=Math.floor(index/8);
+ return{x:-2.31+col*0.66,y:-0.46,z:side*(5.12+row*0.50)};
+}
+let capGroup=null,capSig='';
+function rebuildCaptured(){
+ if(typeof scene==='undefined'||typeof makePiece!=='function')return;
+ const cap=capturedLists();
+ const sig=cap.byWhite.join(',')+'/'+cap.byBlack.join(',')+'/'+(typeof themePiece!=='undefined'?themePiece:'');
+ if(sig===capSig&&capGroup)return;
+ capSig=sig;
+ if(capGroup)scene.remove(capGroup);
+ capGroup=new THREE.Group();capGroup.name='bidakTermakanPinggir';
+ const put=(list,captor)=>list.forEach((key,i)=>{
+  const g=makePiece(key[0]==='w'?key[1]:key[1].toLowerCase());
+  g.scale.set(16*CAP_SCALE,12.5*CAP_SCALE,16*CAP_SCALE);
+  const p=capSlot(captor,i);g.position.set(p.x,p.y,p.z);
+  g.userData={capturedBy:captor,capturedKey:key};
+  g.traverse(o=>{o.castShadow=true;o.receiveShadow=true});
+  capGroup.add(g);
+ });
+ put(cap.byWhite,'w'); /* bidak hitam hasil tangkapan Putih: sisi Putih */
+ put(cap.byBlack,'b'); /* bidak putih hasil tangkapan Hitam: sisi Hitam */
+ scene.add(capGroup);
+ if(window.__dirty)__dirty();
+}
+const RANK={q:0,r:1,b:2,n:3,p:4};
+window.__capTarget=function(capPiece){
+ try{
+  const captor=state.turn,cap=capturedLists();
+  const list=captor==='w'?cap.byWhite:cap.byBlack;
+  const rank=RANK[capPiece.toLowerCase()];
+  let idx=0;for(const k of list){if(RANK[k[1].toLowerCase()]<=rank)idx++}
+  return capSlot(captor,idx);
+ }catch(e){return null}
+};
+/* ---------- modal pemenang dengan nama ---------- */
+let shownSig='';
+function resultInfo(st){
+ const wName=nameFor('w'),bName=nameFor('b');
+ if(st.checkmate){
+  const win=st.winner,winName=nameFor(win);
+  return{title:'🏆 '+(win==='w'?'Putih':'Hitam')+' menang — '+shortName(win),
+   text:'Skakmat! '+(win==='w'?'♔':'♚')+' '+winName+' mengalahkan '+nameFor(win==='w'?'b':'w')+
+    (sans.length?' dalam '+Math.ceil(sans.length/2)+' langkah.':'.')};
+ }
+ let reason='Remis';
+ if(st.stalemate)reason='Remis — stalemate, tidak ada langkah legal';
+ else if(st.reason==='fifty-move')reason='Remis — aturan 50 langkah';
+ else if(st.reason==='threefold')reason='Remis — pengulangan tiga kali';
+ else if(st.reason==='insufficient-material')reason='Remis — materi tidak cukup untuk mat';
+ return{title:'🤝 Remis',text:reason+'. Tidak ada pemenang — '+wName+' dan '+bName+' berbagi angka.'};
+}
+function fillResult(st){
+ const info=resultInfo(st);
+ $u('resultTitle').textContent=info.title;
+ const rn=$u('resultNames');
+ if(rn)rn.textContent='♔ Putih: '+nameFor('w')+'   •   ♚ Hitam: '+nameFor('b');
+ $u('resultText').textContent=info.text;
+ return info;
+}
+window.__showResult=function(st){
+ st=st||E.gameStatus(state);if(!st.over)return;
+ fillResult(st);
+ shownSig=E.toFEN(state)+'|'+sans.length;
+ setTimeout(()=>{fillResult(E.gameStatus(state));$u('resultModal').classList.add('show')},350);
+ try{if(window.__chessSound)__chessSound.play(st.checkmate?'win':'draw')}catch(e){}
+};
+function checkResult(){
+ const st=E.gameStatus(state);
+ if(!st.over){shownSig='';return}
+ fillResult(st);
+ const sig=E.toFEN(state)+'|'+sans.length;
+ if(sig!==shownSig&&document.body.classList.contains('playing'))window.__showResult(st);
+}
+/* status singkat tetap menyebut nama */
+const origStatus=(typeof statusText==='function')?statusText:null;
+if(origStatus){
+ window.statusText=function(){
+  const st=E.gameStatus(state);
+  if(st.over){
+   gameOver=true;
+   if(st.checkmate)return '🏆 '+(st.winner==='w'?'Putih':'Hitam')+' menang!';
+   return origStatus();
+  }
+  gameOver=false;
+  let t='Giliran '+(state.turn==='w'?'Putih':'Hitam');
+  if(st.inCheck)t+=' — SKAK!';
+  if(thinking)t+=' <span class="think">berpikir…</span>';
+  return t;
+ };
+}
+/* perbarui setiap render + polling ringan untuk ganti pilihan AI */
+function updateAll(){try{updateBars();rebuildCaptured();checkResult()}catch(e){}}
+if(typeof render==='function'){
+ const origRender=render;
+ window.render=function(){origRender();updateAll()};
+}
+const menuBtn=$u('resultMenuBtn');
+if(menuBtn)menuBtn.onclick=()=>{
+ $u('resultModal').classList.remove('show');
+ if(window.__shell&&__shell.backToMenu)__shell.backToMenu();
+};
+document.addEventListener('DOMContentLoaded',()=>{updateAll();try{render()}catch(e){}});
+setInterval(()=>{if(document.body.classList.contains('playing'))updateAll()},450);
+window.__players={name:nameFor,refresh:updateAll,
+ captured3dCount:()=>capGroup?capGroup.children.length:0,
+ result:()=>resultInfo(E.gameStatus(state))};
+updateAll();
+})();
+</script>
+<!-- ===== /UPGRADE menang & termakan ===== -->
+</body></html>
