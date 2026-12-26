@@ -73,8 +73,8 @@ select:active{transform:scale(.98)}
 @keyframes hintIn{from{opacity:0;transform:translateY(8px)}}
 
 #menuScreen{background:transparent!important}
-#menuScreen::before{content:'';position:fixed;inset:0;z-index:-2;background:var(--menu-bg,none) center/cover no-repeat,radial-gradient(130% 80% at 50% -10%,#2a5a86 0%,#123a5c 42%,#081c30 78%,#04101e 100%)}
-#menuScreen::after{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(4,16,30,.72),rgba(4,16,30,.86));pointer-events:none}
+#menuScreen::before{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradient(rgba(4,16,30,.72),rgba(4,16,30,.86)),var(--menu-bg,none) center/cover no-repeat,radial-gradient(130% 80% at 50% -10%,#2a5a86 0%,#123a5c 42%,#081c30 78%,#04101e 100%)}
+#menuScreen::after{content:none}
 body{background-attachment:scroll!important}
 
 /* ===== PERF: scroll menu mulus di HP ===== */
@@ -84,13 +84,13 @@ body{background-attachment:scroll!important}
 .menuInner{position:relative;z-index:1}
 .modeCard{background:#123a5cf2}
 .modeCard.on{background:linear-gradient(180deg,#ffd977,#e9b949)}
-.menuPanel,details.apiBox{background:#0d2c44f2}
+.menuPanel,details.apiBox{background:#0d2c44f2;content-visibility:auto;contain-intrinsic-size:auto 180px}
 #startBtn{box-shadow:0 6px 16px #0007}
 .menuBadge{text-shadow:none}
 .hudBtn,#statusSlot,#arenaStatusSlot{box-shadow:0 3px 10px #0006}
 </style></head><body>
 <div class="wrap">
-<h1>♞ CATUR 3D IRVAN</h1>
+<h1>CATUR 3D IRVAN</h1>
 <div class="sub">Aturan lengkap: rokade • en passant • promosi • remis<br>Geser jari = putar kamera • Cubit = zoom • Ketuk bidak = jalan</div>
 <div class="panel">
 <div class="row"><button id="modeCpu" class="on">Lawan Komputer</button><button id="mode2p">Berdua</button></div>
@@ -100,14 +100,14 @@ body{background-attachment:scroll!important}
 </div>
 <div id="status">Giliran Putih</div>
 <div class="captured" id="capTop"></div>
-<div id="glWrap"><canvas id="gl"></canvas><button id="camBtn">⟲ Kamera</button><div class="hint">👆 geser putar • 🤏 cubit zoom • ketuk bidak</div></div>
+<div id="glWrap"><canvas id="gl"></canvas><button id="camBtn"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.8v3.4M12 17.8v3.4M2.8 12h3.4M17.8 12h3.4"/><circle cx="12" cy="12" r="7.6"/></svg> Kamera</button><div class="hint"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="M8.5 6.5L12 3l3.5 3.5M8.5 17.5L12 21l3.5-3.5M6.5 8.5L3 12l3.5 3.5M17.5 8.5L21 12l-3.5 3.5"/></svg> geser putar • <svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 8v5M8 10.5h5"/></svg> cubit zoom • ketuk bidak</div></div>
 <div class="captured" id="capBottom"></div>
 <div class="row" style="margin-top:8px">
 <div style="flex:1"><label>Tema Papan</label><select id="boardSel"><option value="klasik">Kayu Cerah</option><option value="marmer">Marmer Emas</option><option value="hijau">Hijau Turnamen</option><option value="neon">Malam Neon</option><option value="batik">Batik Banyuwangi</option><option value="kayu-gelap">Kayu Gelap</option><option value="marmer-putih">Marmer Putih</option><option value="biru-malam">Biru Malam</option><option value="merah-kerajaan">Merah Kerajaan</option><option value="ungu-galaksi">Ungu Galaksi</option><option value="keramik-putih">Keramik Putih</option><option value="keramik-biru">Keramik Biru</option><option value="kaca">Kaca</option><option value="batu">Batu</option></select></div>
-<div style="flex:1"><label>Latar AI</label><select id="bgSel"><option value="aula">Aula Kerajaan</option><option value="taman">Taman Banyuwangi Senja</option><option value="gelap">Ruang Gelap Sinematik</option><option value="kartun-arena">Kartun Arena Ceria</option><option value="kartun-taman">Kartun Taman Banyuwangi</option><option value="kartun-aula">Kartun Aula Kerajaan</option><option value="istana">🏰 Istana Kerajaan</option><option value="taman-bwi">🌴 Taman Banyuwangi</option><option value="pantai">🌅 Pantai Senja</option><option value="gunung">⛰️ Gunung Berkabut</option><option value="kafe">☕ Kafe Kayu Hangat</option></select></div>
+<div style="flex:1"><label>Latar AI</label><select id="bgSel"><option value="aula">Aula Kerajaan</option><option value="taman">Taman Banyuwangi Senja</option><option value="gelap">Ruang Gelap Sinematik</option><option value="kartun-arena">Kartun Arena Ceria</option><option value="kartun-taman">Kartun Taman Banyuwangi</option><option value="kartun-aula">Kartun Aula Kerajaan</option><option value="istana">Istana Kerajaan</option><option value="taman-bwi">Taman Banyuwangi</option><option value="pantai">Pantai Senja</option><option value="gunung">Gunung Berkabut</option><option value="kafe">Kafe Kayu Hangat</option></select></div>
 <div style="flex:1"><label>Tema Bidak</label><select id="pieceSel"><option value="ivory">Ivory Emas</option><option value="kayu">Kayu Klasik</option><option value="marmer">Marmer</option><option value="neon">Neon</option><option value="kerajaan">Kerajaan</option></select></div>
 </div>
-<div class="row" style="margin-top:6px"><button id="newBtn" class="gold">Game Baru</button><button id="undoBtn">↩ Undo</button><button id="flipBtn">⇅ Balik Papan</button></div>
+<div class="row" style="margin-top:6px"><button id="newBtn" class="gold">Game Baru</button><button id="undoBtn"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 6L4 10.5 8.5 15"/><path d="M4.5 10.5H14a6 6 0 0 1 0 12h-3"/></svg> Undo</button><button id="flipBtn"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5v13M4 13.5l3 3 3-3M17 20.5v-13M14 10.5l3-3 3 3"/></svg> Balik Papan</button></div>
 <div class="row" style="margin-top:8px"><button id="pgnBtn">Salin PGN</button><button id="fenBtn">Salin FEN</button></div>
 </div>
 <!-- ARENA-AI-BEGIN -->
@@ -118,10 +118,10 @@ body{background-attachment:scroll!important}
 #arenaPanel .note{font-size:12.5px;opacity:.88;line-height:1.45;margin:8px 0 0}
 </style>
 <div class="panel" id="arenaPanel">
- <b>🏟️ Arena AI vs AI &amp; API AI</b>
+ <b><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10.5 10.5M20 4L9.5 14.5"/><path d="M14.5 14.5L20 20M9.5 14.5L4 20"/><path d="M17 17l3-3M7 17l-3-3"/></svg> Arena AI vs AI &amp; API AI</b>
  <div class="grid" style="margin-top:8px">
-  <div><label>♔ Pemain Putih</label><select id="arenaWhite"></select></div>
-  <div><label>♚ Pemain Hitam</label><select id="arenaBlack"></select></div>
+  <div><label>Pemain Putih</label><select id="arenaWhite"></select></div>
+  <div><label>Pemain Hitam</label><select id="arenaBlack"></select></div>
   <div><label>Kecepatan langkah</label><select id="arenaSpeed">
    <option value="350">Cepat</option><option value="900" selected>Sedang</option>
    <option value="1800">Santai</option><option value="3200">Lambat</option></select></div>
@@ -142,8 +142,8 @@ body{background-attachment:scroll!important}
  <label>Base URL OpenAI-compatible (abaikan untuk Gemini)</label>
  <input id="apiBase" value="https://api.openai.com/v1">
  <div class="row" style="margin-top:10px">
-  <button id="arenaStart" class="gold">▶ Mulai Tanding</button>
-  <button id="arenaPause">⏸ Jeda</button>
+  <button id="arenaStart" class="gold"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.8v14.4L19 12z" fill="currentColor" stroke="none"/></svg> Mulai Tanding</button>
+  <button id="arenaPause"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke-width="3.4"/></svg> Jeda</button>
  </div>
  <div id="arenaStatus">Pilih pemain Putih &amp; Hitam, lalu tekan Mulai Tanding.</div>
  <p class="note">Cara isi API key: buat key di Google AI Studio (Gemini) atau provider OpenAI-compatible pilihanmu, tempel di kolom di atas, pilih provider &amp; model, lalu pilih pemain “API AI” untuk Putih/Hitam dan tekan Mulai. Key hanya tersimpan di browser HP-mu (localStorage) dan dikirim langsung ke provider itu, tidak ke server Ivan. Stockfish 19 (GPL v3) &amp; Lozza 12 dimuat saat pertama dipakai. Leela Chess Zero tidak dipasang karena butuh jaringan bobot besar + GPU, tidak praktis di HP.</p>
@@ -153,9 +153,9 @@ document.addEventListener("DOMContentLoaded",function(){
 "use strict";
 const $a=id=>document.getElementById(id);
 const PLAYERS=[
- ['human','🧑 Manusia'],['builtin1','🤖 Bawaan Mudah'],['builtin2','🤖 Bawaan Sedang'],['builtin3','🤖 Bawaan Sulit'],
- ['lozza','🐎 Lozza 12'],['sf1200','🐟 Stockfish ±1200'],['sf1800','🐟 Stockfish ±1800'],
- ['sf2400','🐟 Stockfish ±2400'],['sfmax','🐟 Stockfish Maksimal'],['api','✨ API AI (Gemini dll)'],['random','🎲 Acak']];
+ ['human','Manusia'],['builtin1','Bawaan Mudah'],['builtin2','Bawaan Sedang'],['builtin3','Bawaan Sulit'],
+ ['lozza','Lozza 12'],['sf1200','Stockfish ±1200'],['sf1800','Stockfish ±1800'],
+ ['sf2400','Stockfish ±2400'],['sfmax','Stockfish Maksimal'],['api','API AI (Gemini dll)'],['random','Acak']];
 for(const id of['arenaWhite','arenaBlack']){const s=$a(id);for(const[v,t]of PLAYERS){const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)}}
 $a('arenaWhite').value='sf1800';$a('arenaBlack').value='lozza';
 try{
@@ -257,8 +257,8 @@ async function apiAsk(prompt){
 }
 async function apiMove(fen,legalUci){
  if(!$a('apiKey').value.trim()){
-  setStatus('🔑 Isi API key dulu di kolom di atas, lalu tekan Mulai Tanding lagi.');
-  $a('apiKey').focus();arenaRunning=false;$a('arenaPause').textContent='▶ Lanjut';
+  setStatus('Isi API key dulu di kolom di atas, lalu tekan Mulai Tanding lagi.');
+  $a('apiKey').focus();arenaRunning=false;$a('arenaPause').innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.8v14.4L19 12z" fill="currentColor" stroke="none"/></svg> Lanjut';
   return null;
  }
  const base='Kamu pemain catur. Posisi FEN: '+fen+'\nLangkah legal (UCI): '+legalUci.join(' ')+
@@ -297,7 +297,7 @@ async function providerMove(kind){
    return pick(uci)||E.bestMove(state,2);
   }
  }catch(err){
-  setStatus('⚠️ '+playerName(kind)+' gagal ('+err.message+'), diganti mesin bawaan.');
+  setStatus('Peringatan: '+playerName(kind)+' gagal ('+err.message+'), diganti mesin bawaan.');
   return E.bestMove(state,2);
  }
  return null;
@@ -308,21 +308,21 @@ function scheduleArena(){
  if(!arenaRunning||arenaBusy)return;
  if(typeof animating!=='undefined'&&animating){arenaTimer=setTimeout(scheduleArena,250);return}
  const st=E.gameStatus(state);
- if(st.over){arenaRunning=false;setStatus('🏁 Selesai: '+statusText());return}
+ if(st.over){arenaRunning=false;setStatus('Selesai: '+statusText());return}
  const kind=playerOf(state.turn);
  if(kind==='human'){setStatus('Giliran manusia ('+(state.turn==='w'?'Putih':'Hitam')+'). Ketuk bidakmu.');return}
  const gen=arenaGen;
  arenaTimer=setTimeout(async()=>{
   if(!arenaRunning||arenaBusy||gen!==arenaGen)return;
   arenaBusy=true;thinking=true;render();
-  setStatus((state.turn==='w'?'♔ Putih':'♚ Hitam')+' — '+playerName(kind)+' berpikir…');
+  setStatus((state.turn==='w'?'Putih':'Hitam')+' — '+playerName(kind)+' berpikir…');
   const move=await providerMove(kind);
   if(gen!==arenaGen){arenaBusy=false;thinking=false;return}
   arenaBusy=false;thinking=false;
   if(!arenaRunning){render();return}
   if(move){doMove(move);
    const st2=E.gameStatus(state);
-   setStatus(st2.over?('🏁 Selesai: '+statusText()):
+   setStatus(st2.over?('Selesai: '+statusText()):
     'Langkah '+sans.length+': '+sans[sans.length-1]+' • berikutnya '+(state.turn==='w'?'Putih':'Hitam'));
    scheduleArena();
   }else render();
@@ -342,17 +342,17 @@ function startArena(){
  state=E.createInitialState();history=[];sans=[];selected=null;lastMove=null;
  thinking=false;gameOver=false;legalCache=E.legalMoves(state);
  const rm=document.getElementById('resultModal');if(rm)rm.classList.remove('show');
- arenaRunning=true;$a('arenaPause').textContent='⏸ Jeda';
+ arenaRunning=true;$a('arenaPause').innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke-width="3.4"/></svg> Jeda';
  render();
  if(typeof resetCamera==='function')try{resetCamera()}catch(e){}
- setStatus('▶ '+playerName(w)+' (Putih) vs '+playerName(b)+' (Hitam)');
+ setStatus(playerName(w)+' (Putih) vs '+playerName(b)+' (Hitam)');
  scheduleArena();
 }
 $a('arenaStart').onclick=startArena;
 $a('arenaPause').onclick=()=>{
  arenaRunning=!arenaRunning;if(!arenaRunning)arenaGen++;
- $a('arenaPause').textContent=arenaRunning?'⏸ Jeda':'▶ Lanjut';
- setStatus(arenaRunning?'▶ Dilanjutkan.':'⏸ Dijeda. Tekan Lanjut untuk meneruskan.');
+ $a('arenaPause').innerHTML=arenaRunning?'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke-width="3.4"/></svg> Jeda':'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.8v14.4L19 12z" fill="currentColor" stroke="none"/></svg> Lanjut';
+ setStatus(arenaRunning?'Dilanjutkan.':'Dijeda. Tekan Lanjut untuk meneruskan.');
  if(arenaRunning)scheduleArena();
 };
 window.__arena={start:startArena,schedule:scheduleArena,
@@ -364,7 +364,7 @@ window.__arena={start:startArena,schedule:scheduleArena,
 <p class="small">Versi papan datar: <a href="catur.htm">catur.htm</a></p>
 </div>
 <div class="modal" id="promoModal"><div class="card"><h2>Promosi Pion</h2><div>Pilih bidak pengganti:</div><div class="promoRow" id="promoRow"></div></div></div>
-<div class="modal" id="resultModal"><div class="card"><h2 id="resultTitle">Selesai</h2><div id="resultNames"></div><p id="resultText"></p><div class="row"><button id="againBtn" class="gold">▶ Main Lagi</button><button id="resultMenuBtn">☰ Menu</button><button id="closeResult">Lihat Papan</button></div></div></div>
+<div class="modal" id="resultModal"><div class="card"><div id="resultIcon"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4a3 3 0 0 0 3.2 4.5M17 5.5h3a3 3 0 0 1-3.2 4.5"/><path d="M12 14v3.5M8.5 20.5h7M12 17.5c-1.8 0-2.8 1.2-3 3h6c-.2-1.8-1.2-3-3-3z"/></svg></div><h2 id="resultTitle">Selesai</h2><div id="resultNames"></div><p id="resultText"></p><div class="row"><button id="againBtn" class="gold"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.8v14.4L19 12z" fill="currentColor" stroke="none"/></svg> Main Lagi</button><button id="resultMenuBtn"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg> Menu</button><button id="closeResult">Lihat Papan</button></div></div></div>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
@@ -1661,7 +1661,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('catur3d-irvan'));if
 function statusText(){
  const st=E.gameStatus(state);
  if(st.over){gameOver=true;
-  if(st.checkmate)return 'Skakmat! '+(st.winner==='w'?'Putih':'Hitam')+' menang 🏆';
+  if(st.checkmate)return 'Skakmat! '+(st.winner==='w'?'Putih':'Hitam')+' menang';
   if(st.stalemate)return 'Remis — stalemate (tidak ada langkah legal)';
   if(st.reason==='fifty-move')return 'Remis — aturan 50 langkah';
   if(st.reason==='threefold')return 'Remis — pengulangan tiga kali';
@@ -1684,7 +1684,7 @@ function capHTML(list,dv){return list.map(k=>`<img src="${SPRITES[k]}" alt="${k}
 
 /* ===== 3D ===== */
 const canvas=$('gl'),wrap=$('glWrap');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:false,powerPreference:'high-performance'});
 renderer.setClearColor(0x000000,0);
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<700?1.25:1.5));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
@@ -1832,19 +1832,19 @@ function buildRoom(key){
  const ftex=floorTexture(p);ftex.repeat.set(7,7);
  floor=new THREE.Mesh(new THREE.PlaneGeometry(62,62),
   new THREE.MeshStandardMaterial({map:ftex,roughness:0.92,metalness:0,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
- floor.rotation.x=-Math.PI/2;floor.position.y=-3.28;floor.receiveShadow=true;roomGroup.add(floor);
+ floor.rotation.x=-Math.PI/2;floor.position.y=-3.28;roomGroup.add(floor);
  const rug=new THREE.Mesh(new THREE.PlaneGeometry(19,19),
   new THREE.MeshStandardMaterial({map:rugTexture(p),roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
  rug.rotation.x=-Math.PI/2;rug.position.y=-3.19;rug.receiveShadow=true;roomGroup.add(rug);
  let wtex;
  if(p.img&&BG_IMAGES[key]){wtex=new THREE.TextureLoader().load(BG_IMAGES[key]);
   wtex.wrapS=wtex.wrapT=THREE.ClampToEdgeWrapping;wtex.repeat.set(1,1);
-  if(THREE.SRGBColorSpace!==undefined)wtex.colorSpace=THREE.SRGBColorSpace;wtex.anisotropy=4;}
+  if(THREE.SRGBColorSpace!==undefined)wtex.colorSpace=THREE.SRGBColorSpace;wtex.anisotropy=2;}
  else{wtex=wallTexture(p);wtex.repeat.set(3,1);}
  const wallMat=new THREE.MeshStandardMaterial({map:wtex,roughness:0.94,metalness:0});
  const H=36,cy=-3.28+H/2;
  const mkWall=(x,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(62,H),wallMat);
-  m.position.set(x,cy,z);m.rotation.y=ry;m.receiveShadow=true;roomGroup.add(m)};
+  m.position.set(x,cy,z);m.rotation.y=ry;roomGroup.add(m)};
  mkWall(0,-31,0);mkWall(0,31,Math.PI);mkWall(-31,0,Math.PI/2);mkWall(31,0,-Math.PI/2);
  const trimMat=new THREE.MeshStandardMaterial({color:new THREE.Color(p.wains),roughness:0.8});
  for(const[ x,z,ry]of[[0,-30.8,0],[0,30.8,0],[-30.8,0,1],[30.8,0,1]]){
@@ -2106,7 +2106,7 @@ function squareFrame(r,c,color,thick,y,inset){
 function rebuildMarks(){
  scene.remove(markGroup);markGroup=new THREE.Group();scene.add(markGroup);
  /* langkah terakhir: asal oranye, tujuan hijau — selalu tampil, walau bantuan pemula mati */
- if(lastMove){
+ if(lastMove&&window.__prefLast!==false){
   squareFill(lastMove.from.r,lastMove.from.c,0xfb923c,0.20,0.014);
   squareFrame(lastMove.from.r,lastMove.from.c,0xfb923c,0.075,0.030,0.045);
   squareFill(lastMove.to.r,lastMove.to.c,0x22c55e,0.26,0.016);
@@ -2122,7 +2122,7 @@ function rebuildMarks(){
   squareFill(selected.r,selected.c,0x22d3ee,0.30,0.020);
   squareFrame(selected.r,selected.c,0x22d3ee,0.095,0.042,0.03);
   squareFrame(selected.r,selected.c,0xffffff,0.035,0.046,0.135);
-  if(window.__beginner!==false){
+  if(window.__beginner!==false&&window.__prefDots!==false){
    const legal=legalCache.filter(m=>m.from.r===selected.r&&m.from.c===selected.c);
    const seen=new Set();
    for(const m of legal){const key=m.to.r+','+m.to.c;if(seen.has(key))continue;seen.add(key);
@@ -2172,7 +2172,7 @@ function animateMove(move,done){
    rookG=pieceMeshes[move.from.r+','+rc];rookA=sqPos(move.from.r,rc);rookB=sqPos(move.from.r,rd);
  }
  const dist=Math.hypot(move.to.r-move.from.r,move.to.c-move.from.c);
- const t0=performance.now(),dur=REDUCED?0:Math.min(460,270+45*dist);
+ const t0=performance.now(),dur=REDUCED?0:Math.min(460,270+45*dist)*(window.__animFactor||1);
  function step(now){
   const k=dur?Math.min(1,(now-t0)/dur):1,e=1-Math.pow(1-k,3);
   g.position.x=a.x+(b.x-a.x)*e;g.position.z=a.z+(b.z-a.z)*e;
@@ -2194,10 +2194,10 @@ function animateMove(move,done){
 window.__chessSound=(function(){
  let ctx=null,on=true;try{on=localStorage.getItem('catur3d-suara')!=='0'}catch(e){}
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx}
- function knock(t,freq,gain,dur){const c=ctx;const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*0.55,t+dur);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+0.02);
+ function knock(t,freq,gain,dur){const c=ctx;const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*0.55,t+dur);g.gain.setValueAtTime(gain*(window.__volFactor==null?0.7:window.__volFactor),t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+0.02);
   const len=Math.floor(c.sampleRate*0.03),buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
-  const n=c.createBufferSource();n.buffer=buf;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=freq*4;bp.Q.value=1.2;const ng=c.createGain();ng.gain.setValueAtTime(gain*0.7,t);ng.gain.exponentialRampToValueAtTime(0.0001,t+0.05);n.connect(bp).connect(ng).connect(c.destination);n.start(t);}
- function tone(t,freq,gain,dur){const c=ctx,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+0.02)}
+  const n=c.createBufferSource();n.buffer=buf;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=freq*4;bp.Q.value=1.2;const ng=c.createGain();ng.gain.setValueAtTime(gain*0.7*(window.__volFactor==null?0.7:window.__volFactor),t);ng.gain.exponentialRampToValueAtTime(0.0001,t+0.05);n.connect(bp).connect(ng).connect(c.destination);n.start(t);}
+ function tone(t,freq,gain,dur){const c=ctx,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(gain*(window.__volFactor==null?0.7:window.__volFactor),t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+0.02)}
  function play(kind){if(!on||!ac())return;const t=ctx.currentTime+0.01;
   if(kind==='capture'){knock(t,150,0.5,0.16);knock(t+0.07,110,0.4,0.18)}
   else if(kind==='castle'){knock(t,210,0.4,0.12);knock(t+0.11,180,0.4,0.13)}
@@ -2216,7 +2216,7 @@ function doMove(move){
   render();
   const st=E.gameStatus(state);
   if(window.__chessSound&&!st.over){try{__chessSound.play(st.inCheck?'check':move.isCastle?'castle':move.promotion?'promote':(move.captured||move.isEnPassant)?'capture':'move')}catch(e){}}
-  if(st.over){if(window.__showResult)window.__showResult(st);else{$('resultTitle').textContent=st.checkmate?'Skakmat! 🏆':'Remis';$('resultText').textContent=statusText();setTimeout(()=>$('resultModal').classList.add('show'),350)}return}
+  if(st.over){if(window.__showResult)window.__showResult(st);else{$('resultTitle').textContent=st.checkmate?'Skakmat!':'Remis';$('resultText').textContent=statusText();setTimeout(()=>$('resultModal').classList.add('show'),350)}return}
   maybeCpu();
  });
 }
@@ -2335,7 +2335,7 @@ $('undoBtn').onclick=()=>{
  $('resultModal').classList.remove('show');render();
 };
 function pgn(){let s='';sans.forEach((x,i)=>{if(i%2===0)s+=(i/2+1)+'. ';s+=x+' '});return s.trim()}
-async function copyText(t,btn){try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent='Tersalin ✓';if(window.__toast)__toast('Tersalin ✓');setTimeout(()=>btn.textContent=o,1400)}catch(e){prompt('Salin manual:',t)}}
+async function copyText(t,btn){try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent='Tersalin';if(window.__toast)__toast('Tersalin');setTimeout(()=>btn.textContent=o,1400)}catch(e){prompt('Salin manual:',t)}}
 $('pgnBtn').onclick=e=>copyText(pgn()||'(belum ada langkah)',e.target);
 $('fenBtn').onclick=e=>copyText(E.toFEN(state),e.target);
 
@@ -2390,7 +2390,7 @@ html.fs-2d.fs-on .panel{display:none!important}
 html.fs-2d.fs-on #boardWrap{width:min(98vw,calc(100dvh - 122px));margin:2px auto}
 html.fs-fallback .wrap{position:fixed;inset:0;z-index:150;background:inherit}
 </style>
-<button id="fsExit" type="button">✕ Keluar Layar Penuh</button>
+<button id="fsExit" type="button"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg> Keluar Layar Penuh</button>
 <script>
 (function(){
  var is3d=!!document.getElementById('glWrap');
@@ -2399,7 +2399,7 @@ html.fs-fallback .wrap{position:fixed;inset:0;z-index:150;background:inherit}
  function sync(){
   var on=!!document.fullscreenElement||document.documentElement.classList.contains('fs-fallback');
   document.documentElement.classList.toggle('fs-on',on);
-  var b=document.getElementById('fsBtn');if(b)b.textContent=on?'✕ Keluar Layar Penuh':'⛶ Layar Penuh';
+  var b=document.getElementById('fsBtn');if(b)b.innerHTML=on?'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg> Keluar Layar Penuh':'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> Layar Penuh';
   setTimeout(function(){dispatchEvent(new Event('resize'))},60);
   setTimeout(function(){dispatchEvent(new Event('resize'))},350);
  }
@@ -2424,7 +2424,7 @@ html.fs-fallback .wrap{position:fixed;inset:0;z-index:150;background:inherit}
  document.getElementById('fsExit').addEventListener('click',exit);
  var newBtn=document.getElementById('newBtn');
  if(newBtn){
-  var fsBtn=document.createElement('button');fsBtn.id='fsBtn';fsBtn.type='button';fsBtn.textContent='⛶ Layar Penuh';
+  var fsBtn=document.createElement('button');fsBtn.id='fsBtn';fsBtn.type='button';fsBtn.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> Layar Penuh';
   fsBtn.addEventListener('click',toggle);
   newBtn.parentElement.appendChild(fsBtn);
  }
@@ -2441,7 +2441,7 @@ html.no-help .sq .dot,html.no-help .sq .ring{display:none!important}
 #hintArrow{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}
 </style>
 <div id="hintBar"></div>
-<button id="helpFloat" type="button">💡 Bantuan</button>
+<button id="helpFloat" type="button"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.3 2.2H9.7c-.2-.9-.6-1.6-1.3-2.2A6 6 0 0 1 12 3z"/></svg> Bantuan</button>
 <script>
 (function(){
  var KEY='catur-bantuan-pemula';
@@ -2452,8 +2452,8 @@ html.no-help .sq .dot,html.no-help .sq .ring{display:none!important}
  function sync(){
   window.__beginner=on;
   document.documentElement.classList.toggle('no-help',!on);
-  var b=document.getElementById('helpBtn');if(b){b.textContent='💡 Bantuan Pemula: '+(on?'Nyala':'Mati');b.classList.toggle('on',on)}
-  var f=document.getElementById('helpFloat');if(f)f.textContent=on?'💡 Bantuan: Nyala':'💡 Bantuan: Mati';
+  var b=document.getElementById('helpBtn');if(b){b.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.3 2.2H9.7c-.2-.9-.6-1.6-1.3-2.2A6 6 0 0 1 12 3z"/></svg> Bantuan Pemula: '+(on?'Nyala':'Mati');b.classList.toggle('on',on)}
+  var f=document.getElementById('helpFloat');if(f)f.innerHTML=on?'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.3 2.2H9.7c-.2-.9-.6-1.6-1.3-2.2A6 6 0 0 1 12 3z"/></svg> Bantuan: Nyala':'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.3 2.2H9.7c-.2-.9-.6-1.6-1.3-2.2A6 6 0 0 1 12 3z"/></svg> Bantuan: Mati';
   if(!on){hint.classList.remove('show');if(arrow)arrow.style.display='none'}
   if(window.__catur3d&&window.__catur3d.setThemes)window.__catur3d.setThemes();
  }
@@ -2488,7 +2488,7 @@ html.no-help .sq .dot,html.no-help .sq .ring{display:none!important}
     var mv=s.E.bestMove(s.state,2);
     if(!mv){hint.classList.remove('show');return}
     lastHint=s.E.moveToSAN(s.state,mv);
-    hint.textContent='💡 Saran langkah: '+lastHint;
+    hint.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.3 2.2H9.7c-.2-.9-.6-1.6-1.3-2.2A6 6 0 0 1 12 3z"/></svg> Saran langkah: '+lastHint;
     hint.classList.add('show');
     drawArrow(mv);
    }catch(e){}
@@ -2586,20 +2586,51 @@ body.playing #hud{display:block}
 #movesPanel h2{margin:0 0 8px;color:#ffd977;font-size:18px}
 #movesPanel #moves{max-height:none;font-size:15.5px}
 @media(prefers-reduced-motion:reduce){.setPanel,#movesPanel{animation:none}}
+
+/* ===== ikon SVG (tanpa emoji) + pengaturan pola Lichess/Chess.com ===== */
+.icSvg{width:1.18em;height:1.18em;vertical-align:-0.24em;flex:none;display:inline-block}
+.modeCard .ic{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:16px;background:#ffffff1c;border:1px solid #ffd97744;color:#ffd977}
+.modeCard.on .ic{background:#231a0422;border-color:#231a0455;color:#231a04}
+.modeCard .ic .icSvg{width:30px;height:30px}
+.menuBadge{color:#ffd977}.menuBadge .icSvg{width:58px;height:58px;filter:drop-shadow(0 6px 18px #000a)}
+.hudBtn{display:flex;align-items:center;justify-content:center}
+.hudBtn .icSvg{width:24px;height:24px}
+#hudHint .icSvg{width:15px;height:15px;vertical-align:-0.2em}
+.setPanel h2 .icSvg,#movesPanel h2 .icSvg{width:22px;height:22px;color:#ffd977}
+.setPanel h3{display:flex;align-items:center;gap:7px}
+.setPanel h3 .icSvg{width:17px;height:17px;color:#ffd977}
+.prefList{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}
+.prefRow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 13px;border-radius:14px;
+ background:#ffffff10;border:1px solid #ffd97730;color:#f5ead2;font-weight:700;font-size:14px;min-height:50px}
+.prefRow .prTxt{flex:1;min-width:0}.prefRow .prTxt small{display:block;font-weight:500;opacity:.78;font-size:11.5px;margin-top:1px;line-height:1.35}
+.prefRow .sw{flex:none;width:48px;height:28px;border-radius:999px;background:#ffffff26;border:1px solid #ffd97744;position:relative;transition:background .18s ease}
+.prefRow .sw::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#f5ead2;transition:transform .18s ease}
+.prefRow.on .sw{background:linear-gradient(180deg,#ffd977,#e9b949)}
+.prefRow.on .sw::after{transform:translateX(20px);background:#231a04}
+.prefRow:active{transform:scale(.99)}
+.volRow{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;background:#ffffff10;border:1px solid #ffd97730;font-weight:700;font-size:14px}
+.volRow input[type=range]{flex:1;accent-color:#e9b949;min-height:32px}
+.volRow output{flex:none;min-width:42px;text-align:right;color:#ffd977}
+#resultIcon{display:flex;justify-content:center;color:#ffd977;margin-bottom:2px}
+#resultIcon .icSvg{width:52px;height:52px}
+.pChip .icSvg{width:16px;height:16px}
+body.pref-no-cap #capTopSlot,body.pref-no-cap #capBottomSlot{display:none!important}
+body.pref-no-mat #matBar{display:none!important}
+details.apiBox summary .icSvg{color:#ffd977}
 </style>
 <div id="stage"></div>
 <div id="menuScreen"><div class="menuInner">
- <div class="menuBadge">♞</div>
+ <div class="menuBadge"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 18.5h17M4 18L2.8 7.5 8.5 11 12 5l3.5 6L21.2 7.5 20 18z"/></svg></div>
  <h1>CATUR 3D IRVAN</h1>
  <div class="menuSub">Aturan lengkap: rokade • en passant • promosi • remis<br>Pilih mode dulu, papan tampil saat main.</div>
- <button class="modeCard on" data-kind="cpu" type="button"><span class="ic">🤖</span><span><b>Lawan AI</b><span>Main melawan komputer — pilih AI-nya di bawah</span></span></button>
- <button class="modeCard" data-kind="2p" type="button"><span class="ic">👥</span><span><b>Berdua (vs Teman)</b><span>Dua orang bergantian di HP yang sama</span></span></button>
- <button class="modeCard" data-kind="arena" type="button"><span class="ic">🏟️</span><span><b>AI vs AI</b><span>Tonton dua AI bertanding: Stockfish, Lozza, API AI</span></span></button>
+ <button class="modeCard on" data-kind="cpu" type="button"><span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="3.2" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="14" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.15" fill="currentColor" stroke="none"/><path d="M9.5 17.2h5"/></svg></span><span><b>Lawan AI</b><span>Main melawan komputer — pilih AI-nya di bawah</span></span></button>
+ <button class="modeCard" data-kind="2p" type="button"><span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.7"/><path d="M16.2 15.2c2.3.2 3.9 1.8 4.4 4.3"/></svg></span><span><b>Berdua (vs Teman)</b><span>Dua orang bergantian di HP yang sama</span></span></button>
+ <button class="modeCard" data-kind="arena" type="button"><span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10.5 10.5M20 4L9.5 14.5"/><path d="M14.5 14.5L20 20M9.5 14.5L4 20"/><path d="M17 17l3-3M7 17l-3-3"/></svg></span><span><b>AI vs AI</b><span>Tonton dua AI bertanding: Stockfish, Lozza, API AI</span></span></button>
  <div class="menuPanel" id="cfgCpu">
   <div class="grid">
    <div><label>Lawan AI</label><select id="menuAi"></select></div>
    <div><label>Main sebagai</label><select id="menuSide">
-    <option value="w">♔ Putih</option><option value="b">♚ Hitam</option><option value="r">🎲 Acak</option></select></div>
+    <option value="w">Putih</option><option value="b">Hitam</option><option value="r">Acak</option></select></div>
   </div>
   <p class="note" id="cpuNote">Bawaan Mudah/Sedang/Sulit jalan langsung. Lozza &amp; Stockfish dimuat saat pertama dipakai. API AI butuh API key di kotak di bawah.</p>
  </div>
@@ -2616,19 +2647,19 @@ body.playing #hud{display:block}
  </div>
   <div class="menuPanel" id="cfgTema">
    <div class="grid">
-    <div><label>🖼️ Tema Background</label><select id="menuBg">
+    <div><label><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 3.5 3L16 12l4 3.5"/></svg> Tema Background</label><select id="menuBg">
      <option value="aula">Aula Kerajaan</option><option value="taman">Taman Banyuwangi Senja</option>
      <option value="gelap">Ruang Gelap Sinematik</option><option value="kartun-arena">Kartun Arena Ceria</option>
      <option value="kartun-taman">Kartun Taman Banyuwangi</option><option value="kartun-aula">Kartun Aula Kerajaan</option>
-     <option value="istana">🏰 Istana Kerajaan</option><option value="taman-bwi">🌴 Taman Banyuwangi</option>
-     <option value="pantai">🌅 Pantai Senja</option><option value="gunung">⛰️ Gunung Berkabut</option>
-     <option value="kafe">☕ Kafe Kayu Hangat</option>
+     <option value="istana">Istana Kerajaan</option><option value="taman-bwi">Taman Banyuwangi</option>
+     <option value="pantai">Pantai Senja</option><option value="gunung">Gunung Berkabut</option>
+     <option value="kafe">Kafe Kayu Hangat</option>
     </select></div>
    </div>
-   <p class="note">Latar ruangan meja catur, bisa diganti juga di ⚙️ Pengaturan saat main. Pilihanmu tersimpan otomatis.</p>
+   <p class="note">Latar ruangan meja catur, bisa diganti juga di Pengaturan saat main. Pilihanmu tersimpan otomatis.</p>
   </div>
  <details class="apiBox" id="apiDetails">
-  <summary>🔑 API AI — isi API key (opsional)</summary>
+  <summary><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.2L20 3.5M16.2 7.3l2.8 2.8M13.8 9.7l2 2"/></svg> API AI — isi API key (opsional)</summary>
   <div class="grid">
    <div id="slotApiProvider"></div>
    <div id="slotApiModel"></div>
@@ -2639,19 +2670,19 @@ body.playing #hud{display:block}
   <div id="slotApiKey"></div>
   <p class="note">Key hanya tersimpan di browser HP ini (localStorage) dan dikirim langsung ke provider pilihanmu. Jangan kirim API key lewat chat.</p>
  </details>
- <button id="startBtn" type="button">▶ &nbsp;MULAI MAIN</button>
- <div class="menuFoot">Saat main: geser = putar kamera • cubit = zoom jauh/dekat • ⚙️ = pengaturan<br>
+ <button id="startBtn" type="button"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.8v14.4L19 12z" fill="currentColor" stroke="none"/></svg> &nbsp;MULAI MAIN</button>
+ <div class="menuFoot">Saat main: geser = putar kamera • cubit = zoom jauh/dekat • ikon gerigi = pengaturan<br>
  Versi papan datar: <a href="catur.htm">catur.htm</a></div>
 </div></div>
 <div id="hud">
  <div class="hudTop">
-  <button class="hudBtn" id="hudMenu" type="button" title="Kembali ke menu">☰</button>
+  <button class="hudBtn" id="hudMenu" type="button" title="Kembali ke menu" aria-label="Kembali ke menu"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
   <div id="statusSlot"></div>
-  <button class="hudBtn" id="hudMoves" type="button" title="Riwayat langkah">📜</button>
-  <button class="hudBtn" id="hudGear" type="button" title="Pengaturan">⚙️</button>
+  <button class="hudBtn" id="hudMoves" type="button" title="Riwayat langkah" aria-label="Riwayat langkah"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+  <button class="hudBtn" id="hudGear" type="button" title="Pengaturan" aria-label="Pengaturan"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button>
  </div>
  <div class="capPill" id="capTopSlot"></div>
- <div id="hudHint">👆 geser putar • 🤏 cubit zoom • ketuk bidak</div>
+ <div id="hudHint"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="M8.5 6.5L12 3l3.5 3.5M8.5 17.5L12 21l3.5-3.5M6.5 8.5L3 12l3.5 3.5M17.5 8.5L21 12l-3.5 3.5"/></svg> geser putar • <svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 8v5M8 10.5h5"/></svg> cubit zoom • ketuk bidak</div>
  <div class="hudBottom">
   <div class="capPill" id="capBottomSlot"></div>
   <div id="arenaStatusSlot"></div>
@@ -2660,25 +2691,49 @@ body.playing #hud{display:block}
 </div>
 <div class="sheet" id="settingsSheet"><div class="backdrop" data-close="settingsSheet"></div>
  <div class="setPanel">
-  <h2>⚙️ Pengaturan</h2>
-  <h3>Tampilan</h3>
+  <h2><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg> Pengaturan</h2>
+  <h3><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10.5 10.5M20 4L9.5 14.5"/><path d="M14.5 14.5L20 20M9.5 14.5L4 20"/><path d="M17 17l3-3M7 17l-3-3"/></svg> Permainan</h3>
+  <div class="setBtns">
+   <button id="setUndo" type="button"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 6L4 10.5 8.5 15"/><path d="M4.5 10.5H14a6 6 0 0 1 0 12h-3"/></svg> Undo</button>
+   <button id="setFlip" type="button"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5v13M4 13.5l3 3 3-3M17 20.5v-13M14 10.5l3-3 3 3"/></svg> Balik Papan</button>
+   <button id="setRestart" type="button"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20.5 3.5v4h-4"/></svg> Game Baru</button>
+   <button id="setPgn" type="button">Salin PGN</button>
+   <button id="setFen" type="button">Salin FEN</button>
+  </div>
+  <div id="slotResignDraw" class="setBtns" style="margin-top:8px"></div>
+  <div class="prefList">
+   <button class="prefRow" id="prefConfirmResign" type="button" role="switch" aria-checked="true"><span class="prTxt">Konfirmasi menyerah<small>Ketuk dua kali sebelum benar-benar menyerah</small></span><span class="sw"></span></button>
+   <button class="prefRow" id="prefAutoFlip" type="button" role="switch" aria-checked="true"><span class="prTxt">Putar papan otomatis (berdua)<small>Papan berputar mengikuti giliran saat main berdua</small></span><span class="sw"></span></button>
+  </div>
+  <h3><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 12h16M12 4v16"/><path d="M4 4h8v8H4zM12 12h8v8h-8z" fill="currentColor" stroke="none" opacity=".55"/></svg> Tampilan</h3>
   <div class="grid">
    <div id="slotBg"></div>
    <div id="slotBoard"></div>
    <div id="slotPiece"></div>
-   <div><label>Bantuan pemula</label><button id="setHelp" type="button" style="width:100%">💡 Bantuan: Nyala</button></div>
-    <div><label>Suara langkah</label><button id="setSound" type="button" style="width:100%">🔊 Suara: Nyala</button></div>
   </div>
-  <h3>Permainan</h3>
-  <div class="setBtns">
-   <button id="setUndo" type="button">↩ Undo</button>
-   <button id="setFlip" type="button">⇅ Balik Papan</button>
-   <button id="setCam" type="button">⟲ Reset Kamera</button>
-   <button id="setRestart" type="button">🔄 Game Baru</button>
-   <button id="setPgn" type="button">Salin PGN</button>
-   <button id="setFen" type="button">Salin FEN</button>
+  <div class="prefList">
+   <button class="prefRow" id="prefCaptured" type="button" role="switch" aria-checked="true"><span class="prTxt">Bidak termakan<small>Bidak yang dimakan tampil di pinggir papan dan bilah atas/bawah</small></span><span class="sw"></span></button>
+   <button class="prefRow" id="prefMatBar" type="button" role="switch" aria-checked="true"><span class="prTxt">Bilah keunggulan materi<small>Bilah tegak di sisi kiri papan</small></span><span class="sw"></span></button>
+   <button class="prefRow" id="prefCoords" type="button" role="switch" aria-checked="true"><span class="prTxt">Koordinat petak<small>Huruf a–h dan angka 1–8 di tepi papan</small></span><span class="sw"></span></button>
   </div>
-  <h3>API AI</h3>
+  <h3><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.3 2.2H9.7c-.2-.9-.6-1.6-1.3-2.2A6 6 0 0 1 12 3z"/></svg> Bantuan</h3>
+  <div class="prefList">
+   <button class="prefRow" id="prefHelp" type="button" role="switch" aria-checked="true"><span class="prTxt">Bantuan pemula<small>Saran langkah terbaik untuk giliranmu</small></span><span class="sw"></span></button>
+   <button class="prefRow" id="prefDots" type="button" role="switch" aria-checked="true"><span class="prTxt">Titik langkah legal<small>Titik pada petak tujuan saat bidak dipilih</small></span><span class="sw"></span></button>
+   <button class="prefRow" id="prefLastMove" type="button" role="switch" aria-checked="true"><span class="prTxt">Sorotan langkah terakhir<small>Petak asal dan tujuan langkah terakhir ditandai</small></span><span class="sw"></span></button>
+  </div>
+  <h3><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3.5L12 18.5v-13L7.5 10H4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg> Suara</h3>
+  <div class="prefList">
+   <button class="prefRow" id="prefSound" type="button" role="switch" aria-checked="true"><span class="prTxt">Suara langkah<small>Bunyi ketuk kayu saat bidak berpindah, menangkap, rokade, skak</small></span><span class="sw"></span></button>
+  </div>
+  <div class="volRow"><span>Volume</span><input id="prefVolume" type="range" min="0" max="100" step="5" value="70" aria-label="Volume suara"><output id="prefVolumeOut">70%</output></div>
+  <h3><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.8v3.4M12 17.8v3.4M2.8 12h3.4M17.8 12h3.4"/><circle cx="12" cy="12" r="7.6"/></svg> Kamera &amp; Animasi</h3>
+  <div class="grid">
+   <div><label>Animasi langkah</label><select id="prefAnim">
+    <option value="cepat">Cepat</option><option value="normal" selected>Normal</option><option value="lambat">Lambat</option></select></div>
+   <div><label>Kamera</label><button id="setCam" type="button" style="width:100%"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.8v3.4M12 17.8v3.4M2.8 12h3.4M17.8 12h3.4"/><circle cx="12" cy="12" r="7.6"/></svg> Reset Kamera</button></div>
+  </div>
+  <h3><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.2L20 3.5M16.2 7.3l2.8 2.8M13.8 9.7l2 2"/></svg> API AI</h3>
   <div class="grid">
    <div><label>Provider</label><select id="setApiProvider">
     <option value="gemini">Gemini (Google)</option><option value="openai">OpenAI-compatible</option></select></div>
@@ -2689,17 +2744,17 @@ body.playing #hud{display:block}
   <div style="height:10px"></div>
   <label>API key kamu (hanya di browser ini)</label>
   <input id="setApiKey" type="password" autocomplete="off" placeholder="Tempel API key — jangan kirim lewat chat">
-  <p class="note">Tersimpan di localStorage HP ini saja, sama seperti isian di menu.</p>
-  <h3>Layar</h3>
+  <p class="note">Tersimpan di localStorage HP ini saja, sama seperti isian di menu. Semua pengaturan di halaman ini tersimpan otomatis dan langsung berlaku.</p>
+  <h3><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> Layar</h3>
   <div class="setBtns">
-   <button id="setFs" type="button">⛶ Layar Penuh</button>
-   <button id="setMenu" type="button">☰ Kembali ke Menu</button>
-   <button id="setClose" type="button" class="wide gold">Tutup Pengaturan</button>
+   <button id="setFs" type="button"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> Layar Penuh</button>
+   <button id="setMenu" type="button"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg> Kembali ke Menu</button>
+   <button id="setClose" type="button" class="wide gold"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg> Tutup Pengaturan</button>
   </div>
  </div>
 </div>
 <div class="sheet" id="movesSheet"><div class="backdrop" data-close="movesSheet"></div>
- <div id="movesPanel"><h2>📜 Riwayat Langkah</h2><div id="movesSlot"></div></div>
+ <div id="movesPanel"><h2><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg> Riwayat Langkah</h2><div id="movesSlot"></div></div>
 </div>
 <script>
 document.addEventListener("DOMContentLoaded",function(){
@@ -2728,9 +2783,9 @@ moveParent('bgSel','slotBg');
   /* tampilkan latar tersimpan di menu awal */
   bgSelEl.dispatchEvent(new Event('change'));}moveParent('boardSel','slotBoard');moveParent('pieceSel','slotPiece');
 /* label tema yang ikut pindah: rapikan teksnya */
-const AI_OPTS=[['builtin1','🤖 Bawaan Mudah'],['builtin2','🤖 Bawaan Sedang'],['builtin3','🤖 Bawaan Sulit'],
- ['lozza','🐎 Lozza 12'],['sf1200','🐟 Stockfish ±1200'],['sf1800','🐟 Stockfish ±1800'],
- ['sf2400','🐟 Stockfish ±2400'],['sfmax','🐟 Stockfish Maksimal'],['api','✨ API AI (Gemini dll)'],['random','🎲 Acak']];
+const AI_OPTS=[['builtin1','Bawaan Mudah'],['builtin2','Bawaan Sedang'],['builtin3','Bawaan Sulit'],
+ ['lozza','Lozza 12'],['sf1200','Stockfish ±1200'],['sf1800','Stockfish ±1800'],
+ ['sf2400','Stockfish ±2400'],['sfmax','Stockfish Maksimal'],['api','API AI (Gemini dll)'],['random','Acak']];
 const menuAi=$s('menuAi');
 for(const[v,t]of AI_OPTS){const o=document.createElement('option');o.value=v;o.textContent=t;menuAi.appendChild(o)}
 menuAi.value='builtin2';
@@ -2745,7 +2800,7 @@ document.querySelectorAll('.modeCard').forEach(b=>b.onclick=()=>setKind(b.datase
 function toast(m){if(window.__toast)__toast(m)}
 function needApiKey(){const k=$s('apiKey');return !(k&&k.value.trim())}
 function warnApi(){const d=$s('apiDetails');d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'});
- toast('🔑 Isi API key dulu di kotak API AI');setTimeout(()=>{const k=$s('apiKey');if(k)k.focus()},350)}
+ toast('Isi API key dulu di kotak API AI');setTimeout(()=>{const k=$s('apiKey');if(k)k.focus()},350)}
 let hintTimer=null;
 function showStage(){
  document.body.classList.add('playing');
@@ -2803,10 +2858,9 @@ function syncHud(){
  $s('arenaStatusSlot').style.display=kind==='2p'?'none':'block';
  for(const id of['capTopSlot','capBottomSlot']){const el=$s(id);
   el.style.display=el.querySelector('img,.diff')?'block':'none'}
- $s('setFs').textContent=(window.__fs&&__fs.isOn())?'✕ Keluar Layar Penuh':'⛶ Layar Penuh';
+ $s('setFs').innerHTML=(window.__fs&&__fs.isOn())?'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg> Keluar Layar Penuh':'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> Layar Penuh';
  const helpOn=!window.__help||__help.isOn();
- $s('setHelp').textContent=helpOn?'💡 Bantuan: Nyala':'💡 Bantuan: Mati';
- $s('setHelp').classList.toggle('on',helpOn);
+ if(window.__prefs)__prefs.syncUI();
 }
 function syncSettings(){
  syncHud();
@@ -2817,8 +2871,7 @@ function syncSettings(){
 setInterval(()=>{if(document.body.classList.contains('playing'))syncHud()},900);
 document.addEventListener('fullscreenchange',()=>setTimeout(()=>{dispatchEvent(new Event('resize'));syncHud()},120));
 /* pengaturan */
-$s('setHelp').onclick=()=>{if(window.__help)__help.toggle();syncHud()};
-$s('setCam').onclick=()=>{resetCamera();closeSheet('settingsSheet');toast('⟲ Kamera direset')};
+$s('setCam').onclick=()=>{resetCamera();closeSheet('settingsSheet');toast('Kamera direset')};
 $s('setFlip').onclick=()=>{$s('flipBtn').click();closeSheet('settingsSheet')};
 $s('setPgn').onclick=()=>{const b=$s('pgnBtn');if(b)b.click()};
 $s('setFen').onclick=()=>{const b=$s('fenBtn');if(b)b.click()};
@@ -2831,7 +2884,7 @@ $s('setUndo').onclick=()=>{
  const steps=kind==='cpu'?2:1;
  for(let i=0;i<steps&&history.length;i++)$s('undoBtn').click();
  if(kind==='cpu'&&wasRunning)$s('arenaPause').click();
- else if(kind==='arena'&&wasRunning)toast('⏸ Dijeda — tekan ▶ Lanjut untuk meneruskan');
+ else if(kind==='arena'&&wasRunning)toast('Dijeda — tekan Lanjut untuk meneruskan');
  closeSheet('settingsSheet');
 };
 /* API di pengaturan <-> menu (sumber sama: input arena + localStorage) */
@@ -2854,7 +2907,7 @@ if(location.hash==='#main'||location.hash==='#zoomout'||location.hash==='#settin
 }
 });
 </script>
-<script>(function(){var b=document.getElementById('setSound');if(!b)return;function sync(){var on=!window.__chessSound||__chessSound.isOn();b.textContent=on?'🔊 Suara: Nyala':'🔇 Suara: Mati';b.classList.toggle('on',on)}b.onclick=function(){if(window.__chessSound)__chessSound.toggle();sync()};sync();setInterval(sync,1500)})();</script><!-- ===== UPGRADE: nama pemain, pemenang jelas, bidak termakan di pinggir papan ===== -->
+<script>(function(){var b=document.getElementById('setSound');if(!b)return;function sync(){var on=!window.__chessSound||__chessSound.isOn();b.innerHTML=on?'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3.5L12 18.5v-13L7.5 10H4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg> Suara: Nyala':'<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3.5L12 18.5v-13L7.5 10H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg> Suara: Mati';b.classList.toggle('on',on)}b.onclick=function(){if(window.__chessSound)__chessSound.toggle();sync()};sync();setInterval(sync,1500)})();</script><!-- ===== UPGRADE: nama pemain, pemenang jelas, bidak termakan di pinggir papan ===== -->
 <style id="menangStyle">
 #playerTop,#playerBottom{position:absolute;left:10px;right:10px;z-index:205;display:flex;align-items:center;gap:8px;
  background:#04101ed9;border:1.5px solid #ffd97744;border-radius:14px;padding:7px 11px;pointer-events:none;
@@ -2889,24 +2942,24 @@ if(location.hash==='#main'||location.hash==='#zoomout'||location.hash==='#settin
 const $u=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function selText(id){const s=$u(id);if(!s||!s.options||s.selectedIndex<0)return'';return s.options[s.selectedIndex].textContent.trim()}
-function apiName(){const m=($u('apiModelCustom')&&$u('apiModelCustom').value.trim())||($u('apiModel')&&$u('apiModel').value)||'model API';return '✨ API AI ('+m+')'}
+function apiName(){const m=($u('apiModelCustom')&&$u('apiModelCustom').value.trim())||($u('apiModel')&&$u('apiModel').value)||'model API';return 'API AI ('+m+')'}
 function nameFor(color){
  try{
   const wv=$u('arenaWhite')?$u('arenaWhite').value:'',bv=$u('arenaBlack')?$u('arenaBlack').value:'';
   const val=color==='w'?wv:bv;
   if(typeof mode!=='undefined'&&mode==='cpu'){
-   if(color===human)return '🧑 Kamu';
+   if(color===human)return 'Kamu';
    const ai=$u('menuAi')?$u('menuAi').value:'';
    if(ai==='api')return apiName();
-   return selText('menuAi')||('🤖 Bawaan '+(diff===1?'Mudah':diff===3?'Sulit':'Sedang'));
+   return selText('menuAi')||('Bawaan '+(diff===1?'Mudah':diff===3?'Sulit':'Sedang'));
   }
-  if(wv==='human'&&bv==='human')return color==='w'?'🧑 Pemain Putih':'🧑 Pemain Hitam';
-  if(val==='human')return '🧑 Kamu';
+  if(wv==='human'&&bv==='human')return color==='w'?'Pemain Putih':'Pemain Hitam';
+  if(val==='human')return 'Kamu';
   if(val==='api')return apiName();
   const t=selText(color==='w'?'arenaWhite':'arenaBlack');
   if(t)return t;
  }catch(e){}
- return color==='w'?'♔ Putih':'♚ Hitam';
+ return color==='w'?'Putih':'Hitam';
 }
 function shortName(color){return nameFor(color).replace(/^[^\p{L}\p{N}]+/u,'').trim()||nameFor(color)}
 /* ---------- bilah pemain atas & bawah ---------- */
@@ -2921,11 +2974,11 @@ function barHTML(color){
  const st=E.gameStatus(state),cap=capturedLists();
  const adv=color==='w'?cap.diff:-cap.diff;
  let badge='';
- if(st.over&&st.checkmate&&st.winner===color)badge='<span class="pBadge">🏆 Menang</span>';
- else if(st.over&&!st.checkmate)badge='<span class="pBadge">🤝 Remis</span>';
- else if(!st.over&&state.turn===color)badge='<span class="pBadge">● Giliran'+(thinking?' • berpikir…':'')+'</span>';
+ if(st.over&&st.checkmate&&st.winner===color)badge='<span class="pBadge">Menang</span>';
+ else if(st.over&&!st.checkmate)badge='<span class="pBadge">Remis</span>';
+ else if(!st.over&&state.turn===color)badge='<span class="pBadge">Giliran'+(thinking?' • berpikir…':'')+'</span>';
  const mat=adv>0?'<span class="pBadge mat">Materi +'+adv+'</span>':'';
- return '<span class="pChip '+color+'">'+(color==='w'?'♔':'♚')+'</span>'+
+ return '<span class="pChip '+color+'"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 18.5h17M4 18L2.8 7.5 8.5 11 12 5l3.5 6L21.2 7.5 20 18z"/></svg></span>'+
   '<span class="pName"><small>'+(color==='w'?'Putih':'Hitam')+'</small>'+esc(nameFor(color))+'</span>'+mat+badge;
 }
 function updateBars(){
@@ -2983,8 +3036,8 @@ function resultInfo(st){
  const wName=nameFor('w'),bName=nameFor('b');
  if(st.checkmate){
   const win=st.winner,winName=nameFor(win);
-  return{title:'🏆 '+(win==='w'?'Putih':'Hitam')+' menang — '+shortName(win),
-   text:'Skakmat! '+(win==='w'?'♔':'♚')+' '+winName+' mengalahkan '+nameFor(win==='w'?'b':'w')+
+  return{title:(win==='w'?'Putih':'Hitam')+' menang — '+shortName(win),
+   text:'Skakmat! '+winName+' mengalahkan '+nameFor(win==='w'?'b':'w')+
     (sans.length?' dalam '+Math.ceil(sans.length/2)+' langkah.':'.')};
  }
  let reason='Remis';
@@ -2992,13 +3045,13 @@ function resultInfo(st){
  else if(st.reason==='fifty-move')reason='Remis — aturan 50 langkah';
  else if(st.reason==='threefold')reason='Remis — pengulangan tiga kali';
  else if(st.reason==='insufficient-material')reason='Remis — materi tidak cukup untuk mat';
- return{title:'🤝 Remis',text:reason+'. Tidak ada pemenang — '+wName+' dan '+bName+' berbagi angka.'};
+ return{title:'Remis',text:reason+'. Tidak ada pemenang — '+wName+' dan '+bName+' berbagi angka.'};
 }
 function fillResult(st){
  const info=resultInfo(st);
  $u('resultTitle').textContent=info.title;
  const rn=$u('resultNames');
- if(rn)rn.textContent='♔ Putih: '+nameFor('w')+'   •   ♚ Hitam: '+nameFor('b');
+ if(rn)rn.textContent='Putih: '+nameFor('w')+'   •   Hitam: '+nameFor('b');
  $u('resultText').textContent=info.text;
  return info;
 }
@@ -3023,7 +3076,7 @@ if(origStatus){
   const st=E.gameStatus(state);
   if(st.over){
    gameOver=true;
-   if(st.checkmate)return '🏆 '+(st.winner==='w'?'Putih':'Hitam')+' menang!';
+   if(st.checkmate)return (st.winner==='w'?'Putih':'Hitam')+' menang!';
    return origStatus();
   }
   gameOver=false;
@@ -3093,7 +3146,7 @@ function finishManual(title,text,sound){
  try{if(window.__arena&&__arena.running&&$r('arenaPause'))$r('arenaPause').click()}catch(e){}
  closeSettings();
  const rn=$r('resultNames');
- if(window.__players&&rn)rn.textContent='♔ Putih: '+__players.name('w')+'   •   ♚ Hitam: '+__players.name('b');
+ if(window.__players&&rn)rn.textContent='Putih: '+__players.name('w')+'   •   Hitam: '+__players.name('b');
  $r('resultTitle').textContent=title;
  $r('resultText').textContent=text;
  $r('resultModal').classList.add('show');
@@ -3110,17 +3163,17 @@ function myColor(){
  return state.turn;
 }
 if(panel){
- btnResign=document.createElement('button');btnResign.id='setResign';btnResign.type='button';btnResign.textContent='🏳️ Menyerah';
- btnDraw=document.createElement('button');btnDraw.id='setDraw';btnDraw.type='button';btnDraw.textContent='🤝 Tawar Remis';
+ btnResign=document.createElement('button');btnResign.id='setResign';btnResign.type='button';btnResign.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 21.5v-17"/><path d="M5.5 4.5c3.5-2 6.5 2 10 0v8c-3.5 2-6.5-2-10 0"/></svg> Menyerah';
+ btnDraw=document.createElement('button');btnDraw.id='setDraw';btnDraw.type='button';btnDraw.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 10h8M8 14h8"/></svg> Tawar Remis';
  panel.appendChild(btnResign);panel.appendChild(btnDraw);
  btnResign.onclick=function(){
   const st=E.gameStatus(state);if(st.over||manualOver)return;
-  if(Date.now()-armResign>4000){armResign=Date.now();btnResign.textContent='🏳️ Yakin menyerah? Ketuk lagi';return}
-  armResign=0;btnResign.textContent='🏳️ Menyerah';
+  if(window.__prefConfirmResign!==false&&Date.now()-armResign>4000){armResign=Date.now();btnResign.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 21.5v-17"/><path d="M5.5 4.5c3.5-2 6.5 2 10 0v8c-3.5 2-6.5-2-10 0"/></svg> Yakin menyerah? Ketuk lagi';return}
+  armResign=0;btnResign.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 21.5v-17"/><path d="M5.5 4.5c3.5-2 6.5 2 10 0v8c-3.5 2-6.5-2-10 0"/></svg> Menyerah';
   const me=myColor(),win=me==='w'?'b':'w';
   const winName=window.__players?__players.name(win):(win==='w'?'Putih':'Hitam');
   const meName=window.__players?__players.name(me):(me==='w'?'Putih':'Hitam');
-  finishManual('🏆 '+(win==='w'?'Putih':'Hitam')+' menang — '+winName.replace(/^[^\p{L}\p{N}]+/u,''),
+  finishManual((win==='w'?'Putih':'Hitam')+' menang — '+winName.replace(/^[^\p{L}\p{N}]+/u,''),
    meName+' menyerah. '+winName+' memenangkan permainan.','win');
  };
  btnDraw.onclick=function(){
@@ -3130,16 +3183,16 @@ if(panel){
   const vsAi=(typeof mode!=='undefined'&&mode==='cpu')||((wv==='human')!==(bv==='human'));
   if(vsAi){
    if(myAdv>=0||sans.length>=80){
-    finishManual('🤝 Remis','Tawaran remis diterima AI. Tidak ada pemenang — berbagi angka.','draw');
+    finishManual('Remis','Tawaran remis diterima AI. Tidak ada pemenang — berbagi angka.','draw');
    }else{
-    btnDraw.textContent='🤝 AI menolak remis';
-    setTimeout(()=>btnDraw.textContent='🤝 Tawar Remis',2600);closeSettings();
+    btnDraw.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 10h8M8 14h8"/></svg> AI menolak remis';
+    setTimeout(()=>btnDraw.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 10h8M8 14h8"/></svg> Tawar Remis',2600);closeSettings();
    }
    return;
   }
-  if(Date.now()-armDraw>6000){armDraw=Date.now();btnDraw.textContent='🤝 Lawan setuju? Ketuk lagi';return}
-  armDraw=0;btnDraw.textContent='🤝 Tawar Remis';
-  finishManual('🤝 Remis','Remis atas kesepakatan kedua pemain. Tidak ada pemenang.','draw');
+  if(Date.now()-armDraw>6000){armDraw=Date.now();btnDraw.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 10h8M8 14h8"/></svg> Lawan setuju? Ketuk lagi';return}
+  armDraw=0;btnDraw.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 10h8M8 14h8"/></svg> Tawar Remis';
+  finishManual('Remis','Remis atas kesepakatan kedua pemain. Tidak ada pemenang.','draw');
  };
 }
 /* game baru membersihkan hasil manual */
@@ -3152,4 +3205,98 @@ window.__rea={updateMat:()=>{updateMat();return lastPct},
 })();
 </script>
 <!-- ===== /REA ===== -->
+
+<!-- ===== Pengaturan pola Lichess/Chess.com + ikon SVG (tanpa emoji) ===== -->
+<script>
+(function(){
+"use strict";
+const $p=id=>document.getElementById(id);
+const KEY='catur3d-pengaturan';
+const DEF={lastMove:true,dots:true,captured:true,matBar:true,coords:false,anim:'normal',volume:70,autoFlip:false,confirmResign:true};
+let pref=Object.assign({},DEF);
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d)pref=Object.assign(pref,d)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(pref))}catch(e){}}
+/* pindahkan tombol menyerah/remis ke kelompok Permainan */
+const slot=$p('slotResignDraw');
+for(const id of['setResign','setDraw']){const b=$p(id);if(b&&slot)slot.appendChild(b)}
+/* koordinat petak 3D */
+let coordGroup=null;
+function buildCoords(){
+ if(coordGroup||typeof THREE==='undefined'||typeof scene==='undefined')return;
+ coordGroup=new THREE.Group();coordGroup.name='koordinatPetak';
+ const mk=(txt,x,z)=>{
+  const cv=document.createElement('canvas');cv.width=cv.height=128;
+  const g=cv.getContext('2d');g.font='800 74px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=8;g.fillStyle='#ffe9a8';g.fillText(txt,64,68);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));
+  sp.scale.set(0.5,0.5,1);sp.position.set(x,0.12,z);coordGroup.add(sp);
+ };
+ for(let c=0;c<8;c++)mk('abcdefgh'[c],c-3.5,4.55);
+ for(let r=0;r<8;r++)mk(String(8-r),-4.55,r-3.5);
+ scene.add(coordGroup);
+}
+function apply(){
+ window.__prefLast=pref.lastMove;window.__prefDots=pref.dots;
+ window.__prefConfirmResign=pref.confirmResign;
+ window.__animFactor=pref.anim==='cepat'?0.45:pref.anim==='lambat'?1.8:1;
+ window.__volFactor=Math.max(0,Math.min(1,pref.volume/100));
+ document.body.classList.toggle('pref-no-cap',!pref.captured);
+ document.body.classList.toggle('pref-no-mat',!pref.matBar);
+ if(pref.coords)buildCoords();
+ if(coordGroup)coordGroup.visible=!!pref.coords;
+ try{const cg=scene.getObjectByName('bidakTermakanPinggir');if(cg)cg.visible=!!pref.captured}catch(e){}
+ try{if(typeof render==='function')render()}catch(e){}
+ syncUI();
+}
+function setRow(id,on){const b=$p(id);if(!b)return;b.classList.toggle('on',!!on);b.setAttribute('aria-checked',on?'true':'false')}
+function syncUI(){
+ setRow('prefLastMove',pref.lastMove);setRow('prefDots',pref.dots);
+ setRow('prefCaptured',pref.captured);setRow('prefMatBar',pref.matBar);
+ setRow('prefCoords',pref.coords);setRow('prefAutoFlip',pref.autoFlip);
+ setRow('prefConfirmResign',pref.confirmResign);
+ setRow('prefHelp',!window.__help||__help.isOn());
+ setRow('prefSound',!window.__chessSound||__chessSound.isOn());
+ const a=$p('prefAnim');if(a)a.value=pref.anim;
+ const v=$p('prefVolume');if(v)v.value=pref.volume;
+ const o=$p('prefVolumeOut');if(o)o.textContent=pref.volume+'%';
+}
+function bind(id,key){const b=$p(id);if(!b)return;b.onclick=()=>{pref[key]=!pref[key];save();apply()}}
+bind('prefLastMove','lastMove');bind('prefDots','dots');bind('prefCaptured','captured');
+bind('prefMatBar','matBar');bind('prefCoords','coords');bind('prefAutoFlip','autoFlip');
+bind('prefConfirmResign','confirmResign');
+const bh=$p('prefHelp');if(bh)bh.onclick=()=>{if(window.__help)__help.toggle();apply()};
+const bs=$p('prefSound');if(bs)bs.onclick=()=>{if(window.__chessSound)__chessSound.toggle();syncUI()};
+const pa=$p('prefAnim');if(pa)pa.onchange=()=>{pref.anim=pa.value;save();apply()};
+const pv=$p('prefVolume');if(pv)pv.oninput=()=>{pref.volume=+pv.value;save();
+ window.__volFactor=pref.volume/100;const o=$p('prefVolumeOut');if(o)o.textContent=pref.volume+'%'};
+if(pv)pv.onchange=()=>{try{if(window.__chessSound&&__chessSound.isOn())__chessSound.play('move')}catch(e){}};
+/* ikon hasil: piala untuk menang, tanda sama-dengan untuk remis */
+const ICON_TROPHY='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4a3 3 0 0 0 3.2 4.5M17 5.5h3a3 3 0 0 1-3.2 4.5"/><path d="M12 14v3.5M8.5 20.5h7M12 17.5c-1.8 0-2.8 1.2-3 3h6c-.2-1.8-1.2-3-3-3z"/></svg>',ICON_DRAW='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 10h8M8 14h8"/></svg>';
+let lastTitle='';
+function syncResultIcon(){
+ const t=$p('resultTitle'),ic=$p('resultIcon');if(!t||!ic)return;
+ if(t.textContent===lastTitle)return;lastTitle=t.textContent;
+ ic.innerHTML=/remis/i.test(lastTitle)?ICON_DRAW:ICON_TROPHY;
+}
+/* putar papan otomatis saat berdua + jaga bidak termakan 3D + sinkron sakelar */
+let lastSans=-1;
+setInterval(()=>{
+ syncResultIcon();
+ if(!document.body.classList.contains('playing'))return;
+ try{
+  const cg=scene.getObjectByName('bidakTermakanPinggir');
+  if(cg&&cg.visible!==!!pref.captured)cg.visible=!!pref.captured;
+ }catch(e){}
+ if(pref.autoFlip&&typeof mode!=='undefined'&&mode==='2p'&&typeof sans!=='undefined'&&sans.length!==lastSans){
+  lastSans=sans.length;
+  const want=state.turn==='b';
+  if(flipped!==want){flipped=want;camThetaT=flipped?Math.PI:0;try{render()}catch(e){}}
+ }
+},600);
+document.addEventListener('DOMContentLoaded',()=>{apply()});
+apply();
+window.__prefs={get:()=>Object.assign({},pref),set:(k,v)=>{pref[k]=v;save();apply()},apply,syncUI};
+})();
+</script>
+<!-- ===== /Pengaturan pola Lichess/Chess.com ===== -->
 </body></html>
