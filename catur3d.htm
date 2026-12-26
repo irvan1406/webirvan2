@@ -96,7 +96,7 @@ body{background-attachment:scroll!important}
 <div class="row"><button id="modeCpu" class="on">Lawan Komputer</button><button id="mode2p">Berdua</button></div>
 <div class="row" style="margin-top:8px">
 <div style="flex:1"><label>Main sebagai</label><select id="sideSel"><option value="w">Putih</option><option value="b">Hitam</option><option value="r">Acak</option></select></div>
-<div style="flex:1"><label>Kesulitan</label><select id="diffSel"><option value="1">Mudah</option><option value="2" selected>Sedang</option><option value="3">Sulit</option></select></div>
+<div style="flex:1"><label>Kesulitan</label><select id="diffSel"><option value="1">Pemula ±800</option><option value="2" selected>Menengah ±1400</option><option value="3">Lanjut ±2000</option></select></div>
 </div>
 <div id="status">Giliran Putih</div>
 <div class="captured" id="capTop"></div>
@@ -153,7 +153,7 @@ document.addEventListener("DOMContentLoaded",function(){
 "use strict";
 const $a=id=>document.getElementById(id);
 const PLAYERS=[
- ['human','Manusia'],['builtin1','Bawaan Mudah'],['builtin2','Bawaan Sedang'],['builtin3','Bawaan Sulit'],
+ ['human','Manusia'],['builtin1','Bot Pemula ±800'],['builtin2','Bot Menengah ±1400'],['builtin3','Bot Lanjut ±2000'],
  ['lozza','Lozza 12'],['sf1200','Stockfish ±1200'],['sf1800','Stockfish ±1800'],
  ['sf2400','Stockfish ±2400'],['sfmax','Stockfish Maksimal'],['api','API AI (Gemini dll)'],['random','Acak']];
 for(const id of['arenaWhite','arenaBlack']){const s=$a(id);for(const[v,t]of PLAYERS){const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)}}
@@ -2677,7 +2677,7 @@ details.apiBox summary .icSvg{color:#ffd977}
    <div><label>Main sebagai</label><select id="menuSide">
     <option value="w">Putih</option><option value="b">Hitam</option><option value="r">Acak</option></select></div>
   </div>
-  <p class="note" id="cpuNote">Bawaan Mudah/Sedang/Sulit jalan langsung. Lozza &amp; Stockfish dimuat saat pertama dipakai. API AI butuh API key di kotak di bawah.</p>
+  <p class="note" id="cpuNote">Bot Pemula, Menengah, dan Lanjut jalan langsung tanpa unduhan. Lozza &amp; Stockfish dimuat saat pertama dipakai. API AI butuh API key di kotak di bawah.</p>
  </div>
  <div class="menuPanel" id="cfg2p" style="display:none">
   <p class="note" style="margin:0">Putih jalan dulu. Ketuk bidak untuk memilih, ketuk kotak tujuan untuk jalan. Geser jari untuk memutar kamera, cubit untuk zoom.</p>
@@ -2828,7 +2828,7 @@ moveParent('bgSel','slotBg');
   /* tampilkan latar tersimpan di menu awal */
   bgSelEl.dispatchEvent(new Event('change'));}moveParent('boardSel','slotBoard');moveParent('pieceSel','slotPiece');
 /* label tema yang ikut pindah: rapikan teksnya */
-const AI_OPTS=[['builtin1','Bawaan Mudah'],['builtin2','Bawaan Sedang'],['builtin3','Bawaan Sulit'],
+const AI_OPTS=[['builtin1','Bot Pemula ±800'],['builtin2','Bot Menengah ±1400'],['builtin3','Bot Lanjut ±2000'],
  ['lozza','Lozza 12'],['sf1200','Stockfish ±1200'],['sf1800','Stockfish ±1800'],
  ['sf2400','Stockfish ±2400'],['sfmax','Stockfish Maksimal'],['api','API AI (Gemini dll)'],['random','Acak']];
 const menuAi=$s('menuAi');
@@ -3479,8 +3479,15 @@ body.analysis #hintBar{display:none!important}
 #anEvalBar{flex:1;height:10px;background:#17110c;border:1px solid var(--garis);border-radius:3px;overflow:hidden}
 #anEvalFill{height:100%;width:50%;background:#f0e2c8;transition:width .4s ease}
 #anBest{flex:none;max-width:38vw;font-size:12.5px;color:var(--redup);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#anMoves{display:flex;flex-wrap:wrap;gap:4px;max-height:74px;overflow-y:auto;margin-bottom:6px}
-#anMoves button{flex:none;min-height:44px;padding:6px 10px;font-size:13px;background:var(--kayu2);border:1px solid #463627}
+#anMoves{display:grid;grid-template-columns:36px 1fr 1fr;gap:2px 4px;max-height:118px;overflow-y:auto;margin-bottom:6px}
+#anMoves .mvNum{display:flex;align-items:center;justify-content:flex-end;padding-right:4px;color:var(--redup);font-size:12.5px}
+#anMoves button{min-height:44px;padding:6px 10px;font-size:13.5px;text-align:left;background:transparent;border:0;border-radius:6px;color:var(--krem)}
+#anOpening{font-size:12.5px;color:#d8b98a;font-weight:600;margin-bottom:4px;min-height:16px}
+.accRow{display:flex;gap:8px;margin-bottom:6px}
+.accBox{flex:1;background:var(--kayu2);border:1px solid #463627;border-radius:8px;padding:8px 10px}
+.accBox b{font-size:22px;display:block;line-height:1.15}
+.accBox span{font-size:11.5px;color:var(--redup)}
+.accCounts{font-size:12.5px;color:var(--redup);line-height:1.6}
 #anMoves button.cur{background:#f0d9b5;color:#2b2118;border-color:#f0d9b5}
 #anMoves .cls{font-weight:800;margin-left:4px}
 .cls-brilian{color:#3fa7c4}.cls-terbaik{color:#7fae4c}.cls-bagus{color:#a8c686}
@@ -3508,11 +3515,30 @@ body.playing.mode2d.analysis #board2dInner{width:min(96vw,calc(100dvh - 510px))}
 .sq2d.sel{box-shadow:inset 0 0 0 3px #3fa7c4}
 .sq2d.legal::after{content:'';position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(43,33,24,.35);pointer-events:none}
 #arrow2d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;background:#17110c;
+ border:1px solid var(--garis);border-radius:6px;padding:2px 8px}
+.clock.low{color:#e08a3c;border-color:#e08a3c}
+.badge2d{position:absolute;top:-4px;right:-4px;z-index:4;width:24px;height:24px;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;
+ border:2px solid #241a12;pointer-events:none}
+.menuRow{display:flex;gap:8px;margin:2px 0 10px}
+.menuRow button,.menuRow select{flex:1;min-height:48px}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.statBox{background:var(--kayu2);border:1px solid #463627;border-radius:8px;padding:10px}
+.statBox b{font-size:24px;display:block}
+.statBox span{font-size:12px;color:var(--redup)}
+.chart{display:flex;align-items:flex-end;gap:3px;height:72px;margin:8px 0 4px}
+.chart i{flex:1;max-width:30px;background:var(--aksen);border-radius:2px 2px 0 0;min-height:3px}
+.chart i.loss{background:#8e3b32}.chart i.draw{background:#8a7a5c}
+.learnItem{width:100%;text-align:left;margin-bottom:6px;min-height:48px}
+.histItem{width:100%;text-align:left;margin-bottom:6px;min-height:48px;font-size:13px}
+#coordTarget{font-size:34px;font-weight:800;text-align:center;padding:8px}
 </style>
 <div id="board2d"><div id="board2dInner"></div></div>
 <div id="analysisPanel" aria-label="Panel analisis">
  <div class="anRow"><div id="anScore">0.0</div><div id="anEvalBar"><div id="anEvalFill"></div></div><div id="anBest">Stockfish belum dimuat</div></div>
  <div id="anSummary">Analisis Stockfish. Mainkan kedua sisi, ketuk langkah untuk maju-mundur.</div>
+ <div id="anOpening"></div>
  <div id="anMoves"></div>
  <div class="anRow">
   <button id="anFirst" type="button" aria-label="Ke awal">|&lt;</button>
@@ -3629,19 +3655,40 @@ function pgnText(){
   s+=sn.san+' ';if(turn==='b')num++});
  return s.trim();
 }
+const OPENINGS=[
+ ['e4 e5 Nf3 Nc6 Bb5','Ruy Lopez'],['e4 e5 Nf3 Nc6 Bc4','Italian Game'],
+ ['e4 e5 Nf3 Nf6','Pertahanan Petrov'],['e4 e5 f4','Gambit Raja'],
+ ['e4 c5 Nf3 d6 d4','Sisilia Terbuka'],['e4 c5 c3','Sisilia Alapin'],['e4 c5','Pertahanan Sisilia'],
+ ['e4 e6 d4 d5','Pertahanan Prancis'],['e4 c6 d4 d5','Caro-Kann'],
+ ['e4 d6 d4 Nf6 Nc3 g6','Pertahanan Modern'],['e4 d5','Pertahanan Skandinavia'],['e4 e5','Permainan Pion Raja'],
+ ['d4 d5 c4','Gambit Menteri'],['d4 Nf6 c4 e6','Pertahanan India'],['d4 Nf6','Pertahanan India'],
+ ['d4 f5','Pertahanan Belanda'],['d4 d5','Permainan Pion Menteri'],
+ ['c4 e5','Pembukaan Inggris'],['c4','Pembukaan Inggris'],['Nf3 d5','Pembukaan Réti'],['g3','Pembukaan Larsen']];
+function openingName(){
+ const seq=snaps.slice(1,idx+1).map(s=>s.san.replace(/[+#]$/,'')).join(' ');
+ let best='',bestLen=0;
+ for(const[pre,name]of OPENINGS)if((seq===pre||seq.startsWith(pre+' '))&&pre.length>bestLen){best=name;bestLen=pre.length;}
+ return best;
+}
 function renderList(){
  const box=$x('anMoves');box.innerHTML='';
  const startTurn=snaps.length?snaps[0].fen.split(' ')[1]:'w';
  let num=snaps.length?parseInt(snaps[0].fen.split(' ')[5]||'1',10):1;
  snaps.slice(1).forEach((sn,i)=>{
   const turn=i%2===0?startTurn:(startTurn==='w'?'b':'w');
+  if(turn==='w'||i===0){
+   const n=document.createElement('div');n.className='mvNum';n.textContent=num+'.';box.appendChild(n);
+   if(turn==='b'){const e=document.createElement('div');box.appendChild(e);}
+  }
   const b=document.createElement('button');b.type='button';
   const cl=classes[i];
-  b.innerHTML=(turn==='w'?num+'. ':'')+sn.san+(cl?' <span class="cls cls-'+cl+'" title="'+CLS[cl][0]+'">'+CLS[cl][1]+'</span>':'');
+  b.innerHTML=sn.san+(cl?' <span class="cls cls-'+cl+'" title="'+CLS[cl][0]+'">'+CLS[cl][1]+'</span>':'');
   if(i+1===idx)b.classList.add('cur');
   b.onclick=()=>goto(i+1);box.appendChild(b);
   if(turn==='b')num++;
  });
+ const op=openingName();$x('anOpening').textContent=op?('Pembukaan: '+op):'';
+ if(window.__drawBadge)__drawBadge();
  const cur=box.querySelector('.cur');if(cur)cur.scrollIntoView({block:'nearest'});
 }
 
@@ -3699,7 +3746,7 @@ async function reviewAll(){
   $x('anSummary').textContent='Menilai langkah… '+(i+1)+'/'+snaps.length;
   evals.push(await sfEval(snaps[i].fen,350));
  }
- classes=[];const acc={w:[],b:[]},counts={};
+ classes=[];const acc={w:[],b:[]},counts={},countsSide={w:{},b:{}};
  for(let i=1;i<snaps.length;i++){
   const mover=snaps[i-1].fen.split(' ')[1];
   const before=mover==='w'?evals[i-1].cp:-evals[i-1].cp;
@@ -3712,14 +3759,17 @@ async function reviewAll(){
   else if(loss<=120)cl='kurang';
   else if(loss<=250)cl='salah';
   else cl='blunder';
-  classes[i-1]=cl;counts[cl]=(counts[cl]||0)+1;
+  classes[i-1]=cl;counts[cl]=(counts[cl]||0)+1;countsSide[mover][cl]=(countsSide[mover][cl]||0)+1;
   const wl=Math.max(0,winPct(before)-winPct(after));
   acc[mover].push(Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*wl)-3.1669)));
  }
  const avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'-';
- const ringkas=Object.keys(CLS).filter(k=>counts[k]).map(k=>CLS[k][0]+' '+counts[k]).join(' · ');
- $x('anSummary').textContent='Akurasi Putih '+avg(acc.w)+'% · Hitam '+avg(acc.b)+'%'+(ringkas?' · '+ringkas:'')+
-  '. Penilaian sendiri dari evaluasi Stockfish, bukan algoritme Chess.com.';
+ const sideTxt=s=>Object.keys(CLS).filter(k=>countsSide[s][k])
+  .map(k=>'<span class="cls-'+k+'">'+CLS[k][1]+'</span> '+CLS[k][0]+' '+countsSide[s][k]).join(' · ')||'—';
+ $x('anSummary').innerHTML='<div class="accRow">'+
+  '<div class="accBox"><span>Akurasi Putih</span><b>'+avg(acc.w)+'%</b><div class="accCounts">'+sideTxt('w')+'</div></div>'+
+  '<div class="accBox"><span>Akurasi Hitam</span><b>'+avg(acc.b)+'%</b><div class="accCounts">'+sideTxt('b')+'</div></div></div>'+
+  'Penilaian sendiri dari evaluasi Stockfish, bukan algoritme Chess.com.';
  reviewing=false;renderList();
  window.__lastReview={classes:classes.slice(),accW:avg(acc.w),accB:avg(acc.b),counts};
 }
@@ -3779,8 +3829,9 @@ function render2d(force){
  const legal=selected?legalCache.filter(m=>m.from.r===selected.r&&m.from.c===selected.c):[];
  const sig=E.toFEN(state)+'|'+(selected?selected.r+','+selected.c:'')+'|'+(lastMove?lastMove.from.r+','+lastMove.from.c+'-'+lastMove.to.r+','+lastMove.to.c:'')+'|'+flipped+'|'+bestUci+'|'+themeBoard;
  if(!force&&sig===sig2d)return;sig2d=sig;
- const t=(typeof BOARD_THEMES!=='undefined'&&BOARD_THEMES[themeBoard])||{light:'#f0d9b5',dark:'#b58863'};
- const light=typeof t.light==='string'?t.light:'#f0d9b5',dark=typeof t.dark==='string'?t.dark:'#b58863';
+ const t=(typeof BOARD_THEMES!=='undefined'&&BOARD_THEMES[themeBoard])||{light:0xeeeed2,dark:0x769656};
+ const hex=v=>typeof v==='string'?v:'#'+('000000'+(v>>>0).toString(16)).slice(-6);
+ const light=hex(t.light),dark=hex(t.dark);
  const inner=$x('board2dInner');inner.innerHTML='';
  const rows=flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
  const cols=flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
@@ -3793,6 +3844,9 @@ function render2d(force){
   if(legal.some(m=>m.to.r===r&&m.to.c===c))b.classList.add('legal');
   if(c===(flipped?7:0)){const s=document.createElement('span');s.className='coord';
    s.style.color=(r+c)%2===0?dark:light;s.textContent=8-r;b.appendChild(s)}
+  if(r===(flipped?0:7)){const s=document.createElement('span');s.className='coord';
+   s.style.left='auto';s.style.right='2px';s.style.top='auto';s.style.bottom='1px';
+   s.style.color=(r+c)%2===0?dark:light;s.textContent='abcdefgh'[c];b.appendChild(s)}
   const p=state.board[r][c];
   if(p){const img=document.createElement('img');const k=(p===p.toUpperCase()?'w':'b')+p.toUpperCase();
    img.src=SPRITES[k];img.alt=k;b.appendChild(img)}
@@ -3873,6 +3927,238 @@ document.addEventListener('click',e=>{
 });
 setMode2d(mode2d);
 });
+
+/* ---------- Statistik lokal, jam, lencana, Belajar, riwayat ---------- */
+const LS_STATS='catur-irvan-stats';
+function loadStats(){try{return JSON.parse(localStorage.getItem(LS_STATS))||{}}catch(e){return{}}}
+function saveStats(s){try{localStorage.setItem(LS_STATS,JSON.stringify(s))}catch(e){}}
+let stats=Object.assign({games:0,win:0,loss:0,draw:0,brilian:0,accSum:0,accCount:0,history:[]},loadStats());
+let recordedSig='',reviewedSig='';
+function recordGame(st){
+ const sig=E.toFEN(state)+'|'+sans.length;
+ if(sig===recordedSig||!sans.length)return;recordedSig=sig;
+ const humanColor=(typeof mode!=='undefined'&&mode==='cpu'&&typeof human!=='undefined')?human:null;
+ let res='draw';
+ if(st.checkmate)res=humanColor?(st.winner===humanColor?'win':'loss'):(st.winner==='w'?'win':'loss');
+ stats.games++;stats[res]++;
+ stats.history.unshift({d:new Date().toISOString().slice(0,10),res,pgn:pgnFromSans(),
+  moves:Math.ceil(sans.length/2),acc:null,brilian:0});
+ stats.history=stats.history.slice(0,40);saveStats(stats);
+}
+function pgnFromSans(){let s='';sans.forEach((x,i)=>{if(i%2===0)s+=(i/2+1)+'. ';s+=x+' '});return s.trim()}
+const origShowResult=window.__showResult;
+if(origShowResult)window.__showResult=function(st){st=st||E.gameStatus(state);
+ try{if(st.over&&!anOn)recordGame(st)}catch(e){}return origShowResult(st)};
+const origReview=reviewAll;
+reviewAll=async function(){await origReview();
+ try{const r=window.__lastReview;if(!r)return;
+  const sig=snaps.length+'|'+(snaps[snaps.length-1]||{}).fen;
+  if(sig===reviewedSig)return;reviewedSig=sig;
+  const humanColor=(typeof human!=='undefined')?human:'w';
+  const acc=parseFloat(humanColor==='w'?r.accW:r.accB);
+  const br=classes.filter((c,i)=>c==='brilian'&&(snaps[i]&&snaps[i].fen.split(' ')[1]===humanColor)).length;
+  if(!isNaN(acc)){stats.accSum+=acc;stats.accCount++}
+  stats.brilian+=br;
+  if(stats.history[0]&&stats.history[0].acc===null){stats.history[0].acc=isNaN(acc)?null:acc;stats.history[0].brilian=br}
+  saveStats(stats);
+ }catch(e){}};
+
+/* jam catur */
+let clockMin=0,clock={w:0,b:0},clockOn=false,lastTick=0;
+function fmtClock(ms){ms=Math.max(0,ms);const s=Math.ceil(ms/1000);
+ return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function resetClock(){clock={w:clockMin*60000,b:clockMin*60000};clockOn=clockMin>0;lastTick=Date.now();drawClocks()}
+function drawClocks(){
+ for(const[id,color]of[['playerTop',flipped?'w':'b'],['playerBottom',flipped?'b':'w']]){
+  const bar=$x(id);if(!bar)continue;
+  let el=bar.querySelector('.clock');
+  if(!clockOn){if(el)el.remove();continue}
+  if(!el){el=document.createElement('span');el.className='clock';bar.appendChild(el)}
+  el.textContent=fmtClock(clock[color]);
+  el.classList.toggle('low',clock[color]<30000);
+ }
+}
+setInterval(()=>{
+ const now=Date.now(),dt=now-lastTick;lastTick=now;
+ if(!clockOn||anOn||gameOver||!document.body.classList.contains('playing'))return;
+ if(typeof mode!=='undefined'&&mode==='arena')return;
+ clock[state.turn]-=dt;
+ if(clock[state.turn]<=0){clock[state.turn]=0;clockOn=false;gameOver=true;
+  const winner=state.turn==='w'?'b':'w';
+  const st={over:true,checkmate:true,winner,timeout:true};
+  try{recordGame(st)}catch(e){}
+  $x('resultTitle').textContent=(winner==='w'?'Putih':'Hitam')+' menang — waktu habis';
+  $x('resultText').textContent='Jam '+(state.turn==='w'?'Putih':'Hitam')+' habis. '+(winner==='w'?'Putih':'Hitam')+' menang.';
+  $x('resultModal').classList.add('show');
+  try{if(window.__chessSound)__chessSound.play('win')}catch(e){}
+ }
+ drawClocks();
+},200);
+
+/* lencana penilaian di papan (3D sprite + 2D) */
+const CLS_COLOR={brilian:'#1b9aaa',terbaik:'#5d8a3c',bagus:'#7fae4c',kurang:'#d8a13c',salah:'#e08a3c',blunder:'#c0392b'};
+const CLS_SYM={brilian:'!!',terbaik:'★',bagus:'✓',kurang:'?!',salah:'?',blunder:'??'};
+let badgeSprite=null;
+window.__drawBadge=function(){
+ try{
+  if(badgeSprite){scene.remove(badgeSprite);badgeSprite=null}
+  document.querySelectorAll('.badge2d').forEach(e=>e.remove());
+  const cl=classes[idx-1];if(!anOn||!cl||!snaps[idx]||!snaps[idx].uci)return;
+  const u=snaps[idx].uci,c='abcdefgh'.indexOf(u[2]),r=8-+u[3];
+  const cv=document.createElement('canvas');cv.width=cv.height=128;
+  const g=cv.getContext('2d');
+  g.beginPath();g.arc(64,64,56,0,7);g.fillStyle=CLS_COLOR[cl];g.fill();
+  g.lineWidth=8;g.strokeStyle='#241a12';g.stroke();
+  g.fillStyle='#fff';g.font='800 52px system-ui,sans-serif';
+  g.textAlign='center';g.textBaseline='middle';g.fillText(CLS_SYM[cl],64,68);
+  const tex=new THREE.CanvasTexture(cv);
+  badgeSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
+  const p=sqPos(r,c);badgeSprite.position.set(p.x+0.34,1.05,p.z-0.34);
+  badgeSprite.scale.set(0.52,0.52,1);badgeSprite.renderOrder=10;
+  scene.add(badgeSprite);if(window.__dirty)__dirty();
+  const sq=document.querySelector('.sq2d[aria-label="'+u.slice(2,4)+'"]');
+  if(sq){const d=document.createElement('span');d.className='badge2d';
+   d.style.background=CLS_COLOR[cl];d.textContent=CLS_SYM[cl];sq.appendChild(d)}
+ }catch(e){}
+};
+
+/* buka riwayat / pembukaan di analisis dari daftar SAN */
+function openSansInAnalysis(list){
+ enterAnalysis();
+ let st=E.createInitialState();snaps=[{fen:E.toFEN(st),san:'',uci:''}];classes=[];
+ for(const san of list){
+  const mv=E.legalMoves(st).find(m=>E.moveToSAN(st,m)===san);
+  if(!mv)break;
+  const uci=E.moveToUCI(mv);st=E.applyMove(st,mv);
+  snaps.push({fen:E.toFEN(st),san,uci});
+ }
+ goto(snaps.length-1);
+}
+const LEARN_OPENINGS=[
+ ['Ruy Lopez','e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7'],
+ ['Italian Game','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6'],
+ ['Pertahanan Sisilia','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6'],
+ ['Caro-Kann','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5'],
+ ['Pertahanan Prancis','e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7'],
+ ['Gambit Menteri','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7'],
+ ['Pertahanan India Raja','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6'],
+ ['Pembukaan Inggris','c4 e5 Nc3 Nf6 g3 d5 cxd5 Nxd5']];
+const BASICS=[
+ ['Tujuan','Skakmat raja lawan: raja diserang dan tidak ada langkah sah untuk lolos.'],
+ ['Pion','Maju satu petak, dari posisi awal boleh dua. Makan menyerong satu petak. Sampai baris terakhir jadi promosi, biasanya ratu.'],
+ ['Kuda','Jalan bentuk L: dua petak lurus lalu satu menyamping. Satu-satunya bidak yang bisa melompat.'],
+ ['Gajah dan Benteng','Gajah menyerong sejauh apa pun. Benteng lurus sejauh apa pun. Ratu gabungan keduanya.'],
+ ['Rokade','Raja dan benteng bertukar tempat untuk mengamankan raja. Syarat: belum pernah jalan, petak di antaranya kosong dan tidak diserang.'],
+ ['En passant','Pion yang baru maju dua petak bisa dimakan pion lawan seolah baru maju satu, hanya pada langkah berikutnya.'],
+ ['Remis','Stalemate, pengulangan tiga kali, aturan 50 langkah, atau materi tidak cukup untuk mat.'],
+ ['Nilai bidak','Pion 1, kuda dan gajah 3, benteng 5, ratu 9. Tukar bidak dengan nilai setara atau lebih baik.']];
+
+function sheetHtml(id,title,body){
+ let el=$x(id);if(el)return el;
+ el=document.createElement('div');el.className='sheet';el.id=id;
+ el.innerHTML='<div class="backdrop" data-close="'+id+'"></div><div class="setPanel"><h2>'+title+'</h2>'+body+'</div>';
+ document.body.appendChild(el);
+ el.querySelector('.backdrop').onclick=()=>el.classList.remove('open');
+ return el;
+}
+function renderStats(){
+ const avg=stats.accCount?(stats.accSum/stats.accCount).toFixed(1)+'%':'—';
+ const bars=stats.history.slice(0,14).reverse().map(h=>{
+  const v=h.acc!==null&&h.acc!==undefined?h.acc:(h.res==='win'?85:h.res==='draw'?50:25);
+  return '<i class="'+(h.res==='loss'?'loss':h.res==='draw'?'draw':'')+'" style="height:'+Math.max(6,v)+'%" title="'+h.d+' '+h.res+'"></i>'}).join('');
+ const hist=stats.history.slice(0,10).map((h,i)=>
+  '<button type="button" class="histItem" data-hist="'+i+'">'+h.d+' · '+
+  (h.res==='win'?'Menang':h.res==='loss'?'Kalah':'Remis')+' · '+h.moves+' langkah'+
+  (h.acc?' · akurasi '+h.acc+'%':'')+(h.brilian?' · Brilian '+h.brilian:'')+'<br><small>'+h.pgn.slice(0,64)+'…</small></button>').join('');
+ return '<div class="statGrid">'+
+  '<div class="statBox"><b>'+stats.games+'</b><span>Game selesai</span></div>'+
+  '<div class="statBox"><b>'+stats.win+' / '+stats.draw+' / '+stats.loss+'</b><span>Menang / Remis / Kalah</span></div>'+
+  '<div class="statBox"><b>'+avg+'</b><span>Akurasi rata-rata</span></div>'+
+  '<div class="statBox"><b>'+stats.brilian+'</b><span>Langkah Brilian</span></div></div>'+
+  '<h3>Grafik 14 game terakhir</h3><div class="chart">'+(bars||'<span class="note">Belum ada game selesai.</span>')+'</div>'+
+  '<p class="note">Batang hijau menang, krem remis, merah kalah. Tinggi batang mengikuti akurasi bila sudah dinilai.</p>'+
+  '<h3>Riwayat game — ketuk untuk analisis</h3>'+(hist||'<p class="note">Belum ada riwayat.</p>');
+}
+function renderLearn(){
+ return '<h3>Dasar catur</h3>'+BASICS.map(b=>'<p class="note"><b style="color:var(--krem)">'+b[0]+'.</b> '+b[1]+'</p>').join('')+
+  '<h3>Pembukaan populer — ketuk untuk pelajari di analisis</h3>'+
+  LEARN_OPENINGS.map((o,i)=>'<button type="button" class="learnItem" data-opening="'+i+'"><b>'+o[0]+'</b><br><small>'+o[1]+'</small></button>').join('')+
+  '<h3>Latihan koordinat</h3><p class="note">Ketuk petak yang disebut, 30 detik, di papan 2D.</p>'+
+  '<div id="coordTarget">—</div><p class="note" id="coordInfo">Skor 0</p>'+
+  '<button type="button" class="learnItem" id="coordStart">Mulai latihan koordinat</button>';
+}
+let coord={on:false,target:'',score:0,until:0};
+function coordNext(){
+ coord.target='abcdefgh'[Math.floor(Math.random()*8)]+(1+Math.floor(Math.random()*8));
+ const t=$x('coordTarget');if(t)t.textContent=coord.target;
+}
+document.addEventListener('DOMContentLoaded',function(){
+ /* baris menu: jam + Statistik + Belajar */
+ const seg=document.querySelector('.segRow');
+ if(seg){
+  const row=document.createElement('div');row.className='menuRow';
+  row.innerHTML='<select id="clockSel" aria-label="Jam catur">'+
+   '<option value="0">Tanpa jam</option><option value="1">Jam 1 menit</option>'+
+   '<option value="3">Jam 3 menit</option><option value="5">Jam 5 menit</option>'+
+   '<option value="10">Jam 10 menit</option></select>'+
+   '<button type="button" id="menuStats">Statistik</button>'+
+   '<button type="button" id="menuLearn">Belajar</button>';
+  seg.after(row);
+  try{clockMin=+localStorage.getItem('catur-jam')||0}catch(e){}
+  $x('clockSel').value=String(clockMin);
+  $x('clockSel').onchange=e=>{clockMin=+e.target.value;
+   try{localStorage.setItem('catur-jam',String(clockMin))}catch(err){}};
+  $x('menuStats').onclick=()=>{
+   const sh=sheetHtml('statsSheet','Statistikku','<div id="statsBody"></div>');
+   $x('statsBody').innerHTML=renderStats();sh.classList.add('open');
+   sh.querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>{
+    const h=stats.history[+b.dataset.hist];if(!h)return;
+    sh.classList.remove('open');
+    openSansInAnalysis(h.pgn.replace(/\d+\./g,'').trim().split(/\s+/).filter(Boolean));
+   });
+  };
+  $x('menuLearn').onclick=()=>{
+   const sh=sheetHtml('learnSheet','Belajar Catur','<div id="learnBody"></div>');
+   $x('learnBody').innerHTML=renderLearn();sh.classList.add('open');
+   sh.querySelectorAll('[data-opening]').forEach(b=>b.onclick=()=>{
+    sh.classList.remove('open');
+    openSansInAnalysis(LEARN_OPENINGS[+b.dataset.opening][1].split(' '));
+   });
+   $x('coordStart').onclick=()=>{
+    sh.classList.remove('open');setMode2d(true);
+    if(!document.body.classList.contains('playing'))enterAnalysis();
+    coord={on:true,target:'',score:0,until:Date.now()+30000};coordNext();
+    toast('Latihan koordinat: ketuk petak '+coord.target);
+   };
+  };
+ }
+ const start=$x('startBtn');
+ if(start)start.addEventListener('click',()=>setTimeout(resetClock,60));
+ /* latihan koordinat: tangkap klik petak 2D */
+ document.addEventListener('click',e=>{
+  if(!coord.on)return;
+  const sq=e.target.closest&&e.target.closest('.sq2d');if(!sq)return;
+  if(Date.now()>coord.until){coord.on=false;toast('Latihan selesai. Skor '+coord.score);return}
+  if(sq.getAttribute('aria-label')===coord.target){coord.score++;coordNext();
+   toast('Benar! Skor '+coord.score+' — cari '+coord.target);}
+  else toast('Itu '+sq.getAttribute('aria-label')+'. Cari '+coord.target);
+ },true);
+ /* daftar langkah di bawah papan 2D saat main biasa */
+ const mv=document.createElement('div');mv.id='moves2d';
+ mv.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:206;display:none;'+
+  'background:#241a12;border-top:1px solid var(--garis);color:var(--redup);'+
+  'padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:13px;'+
+  'white-space:nowrap;overflow-x:auto';
+ document.body.appendChild(mv);
+ setInterval(()=>{
+  const show=mode2d&&document.body.classList.contains('playing')&&!anOn;
+  mv.style.display=show?'block':'none';
+  if(show){const t=pgnFromSans()||'Belum ada langkah.';
+   if(mv.textContent!==t){mv.textContent=t;mv.scrollLeft=mv.scrollWidth}}
+ },400);
+});
+window.__stats=()=>stats;
+
 window.__analysis={enter:enterAnalysis,exit:exitAnalysis,goto,review:reviewAll,set2d:setMode2d,
  state:()=>({on:anOn,idx,snaps:snaps.length,classes:classes.slice(),mode2d,best:bestUci})};
 })();
