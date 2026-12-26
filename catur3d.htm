@@ -91,7 +91,7 @@ body{background-attachment:scroll!important}
 </style></head><body>
 <div class="wrap">
 <h1>CATUR 3D IRVAN</h1>
-<div class="sub">Aturan lengkap: rokade • en passant • promosi • remis<br>Geser jari = putar kamera • Cubit = zoom • Ketuk bidak = jalan</div>
+<div class="sub">Rokade, en passant, promosi, remis. Aturannya lengkap.<br>Geser jari = putar kamera • Cubit = zoom • Ketuk bidak = jalan</div>
 <div class="panel">
 <div class="row"><button id="modeCpu" class="on">Lawan Komputer</button><button id="mode2p">Berdua</button></div>
 <div class="row" style="margin-top:8px">
@@ -137,7 +137,7 @@ body{background-attachment:scroll!important}
  </div>
  <div style="height:8px"></div>
  <label>API key kamu (isi sendiri di HP ini)</label>
- <input id="apiKey" type="password" autocomplete="off" placeholder="Tempel API key di sini — jangan kirim lewat chat">
+ <input id="apiKey" type="password" autocomplete="off" placeholder="Tempel API key di sini. Jangan kirim lewat chat ya">
  <div style="height:8px"></div>
  <label>Base URL OpenAI-compatible (abaikan untuk Gemini)</label>
  <input id="apiBase" value="https://api.openai.com/v1">
@@ -315,7 +315,7 @@ function scheduleArena(){
  arenaTimer=setTimeout(async()=>{
   if(!arenaRunning||arenaBusy||gen!==arenaGen)return;
   arenaBusy=true;thinking=true;render();
-  setStatus((state.turn==='w'?'Putih':'Hitam')+' — '+playerName(kind)+' berpikir…');
+  setStatus((state.turn==='w'?'Putih':'Hitam')+', '+playerName(kind)+' lagi mikir…');
   const move=await providerMove(kind);
   if(gen!==arenaGen){arenaBusy=false;thinking=false;return}
   arenaBusy=false;thinking=false;
@@ -1662,14 +1662,14 @@ function statusText(){
  const st=E.gameStatus(state);
  if(st.over){gameOver=true;
   if(st.checkmate)return 'Skakmat! '+(st.winner==='w'?'Putih':'Hitam')+' menang';
-  if(st.stalemate)return 'Remis — stalemate (tidak ada langkah legal)';
-  if(st.reason==='fifty-move')return 'Remis — aturan 50 langkah';
-  if(st.reason==='threefold')return 'Remis — pengulangan tiga kali';
-  if(st.reason==='insufficient-material')return 'Remis — materi tidak cukup untuk mat';
+  if(st.stalemate)return 'Remis, stalemate. Tidak ada langkah legal';
+  if(st.reason==='fifty-move')return 'Remis, aturan 50 langkah';
+  if(st.reason==='threefold')return 'Remis, posisi berulang tiga kali';
+  if(st.reason==='insufficient-material')return 'Remis, materi tidak cukup untuk mat';
   return 'Remis';}
  gameOver=false;
  let t='Giliran '+(state.turn==='w'?'Putih':'Hitam');
- if(st.inCheck)t+=' — SKAK!';
+ if(st.inCheck)t+=', SKAK!';
  if(thinking)t+=' <span class="think">• komputer berpikir…</span>';
  return t;
 }
@@ -2667,10 +2667,10 @@ details.apiBox summary .icSvg{color:#ffd977}
 <div id="menuScreen"><div class="menuInner">
  <div class="menuBadge"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 18.5h17M4 18L2.8 7.5 8.5 11 12 5l3.5 6L21.2 7.5 20 18z"/></svg></div>
  <h1>CATUR 3D IRVAN</h1>
- <div class="menuSub">Aturan lengkap: rokade • en passant • promosi • remis<br>Pilih mode dulu, papan tampil saat main.</div>
- <button class="modeCard on" data-kind="cpu" type="button"><span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="3.2" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="14" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.15" fill="currentColor" stroke="none"/><path d="M9.5 17.2h5"/></svg></span><span><b>Lawan AI</b><span>Main melawan komputer, pilih AI-nya di bawah</span></span></button>
- <button class="modeCard" data-kind="2p" type="button"><span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.7"/><path d="M16.2 15.2c2.3.2 3.9 1.8 4.4 4.3"/></svg></span><span><b>Berdua (vs Teman)</b><span>Dua orang bergantian di HP yang sama</span></span></button>
- <button class="modeCard" data-kind="arena" type="button"><span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10.5 10.5M20 4L9.5 14.5"/><path d="M14.5 14.5L20 20M9.5 14.5L4 20"/><path d="M17 17l3-3M7 17l-3-3"/></svg></span><span><b>AI vs AI</b><span>Tonton dua AI bertanding: Stockfish, Lozza, API AI</span></span></button>
+ <div class="menuSub">Rokade, en passant, promosi, remis. Aturannya lengkap.<br>Pilih mode, lalu mulai.</div>
+ <button class="modeCard on" data-kind="cpu" type="button"><span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="3.2" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="14" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.15" fill="currentColor" stroke="none"/><path d="M9.5 17.2h5"/></svg></span><span><b>Lawan AI</b><span>Lawan komputer. AI-nya bisa dipilih di bawah</span></span></button>
+ <button class="modeCard" data-kind="2p" type="button"><span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.7"/><path d="M16.2 15.2c2.3.2 3.9 1.8 4.4 4.3"/></svg></span><span><b>Berdua (vs Teman)</b><span>Dua orang, satu HP, gantian jalan</span></span></button>
+ <button class="modeCard" data-kind="arena" type="button"><span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10.5 10.5M20 4L9.5 14.5"/><path d="M14.5 14.5L20 20M9.5 14.5L4 20"/><path d="M17 17l3-3M7 17l-3-3"/></svg></span><span><b>AI vs AI</b><span>Dua AI bertanding, kamu menonton</span></span></button>
  <div class="menuPanel" id="cfgCpu">
   <div class="grid">
    <div><label>Lawan AI</label><select id="menuAi"></select></div>
@@ -2788,7 +2788,7 @@ details.apiBox summary .icSvg{color:#ffd977}
   </div>
   <div style="height:10px"></div>
   <label>API key kamu (hanya di browser ini)</label>
-  <input id="setApiKey" type="password" autocomplete="off" placeholder="Tempel API key — jangan kirim lewat chat">
+  <input id="setApiKey" type="password" autocomplete="off" placeholder="Tempel API key. Jangan kirim lewat chat ya">
   <p class="note">Tersimpan di localStorage HP ini saja, sama seperti isian di menu. Semua pengaturan di halaman ini tersimpan otomatis dan langsung berlaku.</p>
   <h3><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> Layar</h3>
   <div class="setBtns">
@@ -2929,7 +2929,7 @@ $s('setUndo').onclick=()=>{
  const steps=kind==='cpu'?2:1;
  for(let i=0;i<steps&&history.length;i++)$s('undoBtn').click();
  if(kind==='cpu'&&wasRunning)$s('arenaPause').click();
- else if(kind==='arena'&&wasRunning)toast('Dijeda — tekan Lanjut untuk meneruskan');
+ else if(kind==='arena'&&wasRunning)toast('Dijeda. Tekan Lanjut kalau mau terus');
  closeSheet('settingsSheet');
 };
 /* API di pengaturan <-> menu (sumber sama: input arena + localStorage) */
@@ -3084,16 +3084,16 @@ function resultInfo(st){
  const wName=nameFor('w'),bName=nameFor('b');
  if(st.checkmate){
   const win=st.winner,winName=nameFor(win);
-  return{title:(win==='w'?'Putih':'Hitam')+' menang — '+shortName(win),
+  return{title:(win==='w'?'Putih':'Hitam')+' menang, '+shortName(win),
    text:'Skakmat! '+winName+' mengalahkan '+nameFor(win==='w'?'b':'w')+
     (sans.length?' dalam '+Math.ceil(sans.length/2)+' langkah.':'.')};
  }
  let reason='Remis';
- if(st.stalemate)reason='Remis — stalemate, tidak ada langkah legal';
- else if(st.reason==='fifty-move')reason='Remis — aturan 50 langkah';
- else if(st.reason==='threefold')reason='Remis — pengulangan tiga kali';
- else if(st.reason==='insufficient-material')reason='Remis — materi tidak cukup untuk mat';
- return{title:'Remis',text:reason+'. Tidak ada pemenang — '+wName+' dan '+bName+' berbagi angka.'};
+ if(st.stalemate)reason='Remis, stalemate. Tidak ada langkah legal';
+ else if(st.reason==='fifty-move')reason='Remis, aturan 50 langkah';
+ else if(st.reason==='threefold')reason='Remis, posisi berulang tiga kali';
+ else if(st.reason==='insufficient-material')reason='Remis, materi tidak cukup untuk mat';
+ return{title:'Remis',text:reason+'. '+wName+' dan '+bName+' berbagi angka.'};
 }
 function fillResult(st){
  const info=resultInfo(st);
@@ -3129,7 +3129,7 @@ if(origStatus){
   }
   gameOver=false;
   let t='Giliran '+(state.turn==='w'?'Putih':'Hitam');
-  if(st.inCheck)t+=' — SKAK!';
+  if(st.inCheck)t+=', SKAK!';
   if(thinking)t+=' <span class="think">berpikir…</span>';
   return t;
  };
@@ -3221,7 +3221,7 @@ if(panel){
   const me=myColor(),win=me==='w'?'b':'w';
   const winName=window.__players?__players.name(win):(win==='w'?'Putih':'Hitam');
   const meName=window.__players?__players.name(me):(me==='w'?'Putih':'Hitam');
-  finishManual((win==='w'?'Putih':'Hitam')+' menang — '+winName.replace(/^[^\p{L}\p{N}]+/u,''),
+  finishManual((win==='w'?'Putih':'Hitam')+' menang, '+winName.replace(/^[^\p{L}\p{N}]+/u,''),
    meName+' menyerah. '+winName+' memenangkan permainan.','win');
  };
  btnDraw.onclick=function(){
@@ -3231,7 +3231,7 @@ if(panel){
   const vsAi=(typeof mode!=='undefined'&&mode==='cpu')||((wv==='human')!==(bv==='human'));
   if(vsAi){
    if(myAdv>=0||sans.length>=80){
-    finishManual('Remis','Tawaran remis diterima AI. Tidak ada pemenang — berbagi angka.','draw');
+    finishManual('Remis','Tawaran remis diterima. Angkanya dibagi.','draw');
    }else{
     btnDraw.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 10h8M8 14h8"/></svg> AI menolak remis';
     setTimeout(()=>btnDraw.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 10h8M8 14h8"/></svg> Tawar Remis',2600);closeSettings();
@@ -3537,7 +3537,7 @@ body.playing.mode2d.analysis #board2dInner{width:min(96vw,calc(100dvh - 510px))}
 <div id="board2d"><div id="board2dInner"></div></div>
 <div id="analysisPanel" aria-label="Panel analisis">
  <div class="anRow"><div id="anScore">0.0</div><div id="anEvalBar"><div id="anEvalFill"></div></div><div id="anBest">Stockfish belum dimuat</div></div>
- <div id="anSummary">Analisis Stockfish. Mainkan kedua sisi, ketuk langkah untuk maju-mundur.</div>
+ <div id="anSummary">Mainkan kedua sisi. Ketuk langkah untuk maju atau mundur.</div>
  <div id="anOpening"></div>
  <div id="anMoves"></div>
  <div class="anRow">
@@ -3769,7 +3769,7 @@ async function reviewAll(){
  $x('anSummary').innerHTML='<div class="accRow">'+
   '<div class="accBox"><span>Akurasi Putih</span><b>'+avg(acc.w)+'%</b><div class="accCounts">'+sideTxt('w')+'</div></div>'+
   '<div class="accBox"><span>Akurasi Hitam</span><b>'+avg(acc.b)+'%</b><div class="accCounts">'+sideTxt('b')+'</div></div></div>'+
-  'Penilaian sendiri dari evaluasi Stockfish, bukan algoritme Chess.com.';
+  'Nilai ini hitungan kami dari evaluasi Stockfish.';
  reviewing=false;renderList();
  window.__lastReview={classes:classes.slice(),accW:avg(acc.w),accB:avg(acc.b),counts};
 }
@@ -3882,10 +3882,10 @@ const arenaCard=document.querySelector('.modeCard[data-kind="arena"]');
 if(arenaCard){
  const card=document.createElement('button');card.className='modeCard';card.type='button';card.dataset.kind='analysis';
  card.innerHTML='<span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span>'+
-  '<span><b>Analisis</b><span>Papan bebas dua sisi, evaluasi Stockfish, panah langkah terbaik, nilai tiap langkah</span></span>';
+  '<span><b>Analisis</b><span>Mainkan dua sisi, lihat evaluasi Stockfish dan nilai tiap langkah</span></span>';
  arenaCard.after(card);
  const cfg=document.createElement('div');cfg.className='menuPanel';cfg.id='cfgAnalysis';cfg.style.display='none';
- cfg.innerHTML='<p class="note" style="margin:0">Analisis memakai posisi terakhir yang tersimpan, atau posisi awal. Stockfish dimuat saat analisis dibuka. Di dalam analisis ada muat FEN, salin FEN/PGN, dan penilaian Brilian sampai Blunder.</p>';
+ cfg.innerHTML='<p class="note" style="margin:0">Mulai dari posisi terakhir atau posisi awal. Stockfish dimuat saat analisis dibuka.</p>';
  const cfgArena=$x('cfgArena');if(cfgArena)cfgArena.after(cfg);
  const seg=document.createElement('div');seg.innerHTML=segHtml();
  const cfgCpu=$x('cfgCpu');if(cfgCpu)cfgCpu.before(seg.firstChild);
@@ -3987,7 +3987,7 @@ setInterval(()=>{
   const winner=state.turn==='w'?'b':'w';
   const st={over:true,checkmate:true,winner,timeout:true};
   try{recordGame(st)}catch(e){}
-  $x('resultTitle').textContent=(winner==='w'?'Putih':'Hitam')+' menang — waktu habis';
+  $x('resultTitle').textContent=(winner==='w'?'Putih':'Hitam')+' menang, waktu lawan habis';
   $x('resultText').textContent='Jam '+(state.turn==='w'?'Putih':'Hitam')+' habis. '+(winner==='w'?'Putih':'Hitam')+' menang.';
   $x('resultModal').classList.add('show');
   try{if(window.__chessSound)__chessSound.play('win')}catch(e){}
@@ -4076,14 +4076,14 @@ function renderStats(){
   '<div class="statBox"><b>'+avg+'</b><span>Akurasi rata-rata</span></div>'+
   '<div class="statBox"><b>'+stats.brilian+'</b><span>Langkah Brilian</span></div></div>'+
   '<h3>Grafik 14 game terakhir</h3><div class="chart">'+(bars||'<span class="note">Belum ada game selesai.</span>')+'</div>'+
-  '<p class="note">Batang hijau menang, krem remis, merah kalah. Tinggi batang mengikuti akurasi bila sudah dinilai.</p>'+
-  '<h3>Riwayat game — ketuk untuk analisis</h3>'+(hist||'<p class="note">Belum ada riwayat.</p>');
+  '<p class="note">Hijau menang, krem remis, merah kalah.</p>'+
+  '<h3>Riwayat game</h3><p class="note">Ketuk satu game untuk membukanya di analisis.</p>'+(hist||'<p class="note">Belum ada riwayat.</p>');
 }
 function renderLearn(){
  return '<h3>Dasar catur</h3>'+BASICS.map(b=>'<p class="note"><b style="color:var(--krem)">'+b[0]+'.</b> '+b[1]+'</p>').join('')+
-  '<h3>Pembukaan populer — ketuk untuk pelajari di analisis</h3>'+
+  '<h3>Pembukaan populer</h3><p class="note">Ketuk untuk melihat langkahnya di analisis.</p>'+
   LEARN_OPENINGS.map((o,i)=>'<button type="button" class="learnItem" data-opening="'+i+'"><b>'+o[0]+'</b><br><small>'+o[1]+'</small></button>').join('')+
-  '<h3>Latihan koordinat</h3><p class="note">Ketuk petak yang disebut, 30 detik, di papan 2D.</p>'+
+  '<h3>Latihan koordinat</h3><p class="note">Ada 30 detik. Ketuk petak yang disebut di papan 2D.</p>'+
   '<div id="coordTarget">—</div><p class="note" id="coordInfo">Skor 0</p>'+
   '<button type="button" class="learnItem" id="coordStart">Mulai latihan koordinat</button>';
 }
@@ -4140,7 +4140,7 @@ document.addEventListener('DOMContentLoaded',function(){
   const sq=e.target.closest&&e.target.closest('.sq2d');if(!sq)return;
   if(Date.now()>coord.until){coord.on=false;toast('Latihan selesai. Skor '+coord.score);return}
   if(sq.getAttribute('aria-label')===coord.target){coord.score++;coordNext();
-   toast('Benar! Skor '+coord.score+' — cari '+coord.target);}
+   toast('Benar, skor '+coord.score+'. Sekarang cari '+coord.target);}
   else toast('Itu '+sq.getAttribute('aria-label')+'. Cari '+coord.target);
  },true);
  /* daftar langkah di bawah papan 2D saat main biasa */
