@@ -3053,4 +3053,103 @@ updateAll();
 })();
 </script>
 <!-- ===== /UPGRADE menang & termakan ===== -->
+
+<!-- ===== REA pola Chess.com/Lichess: bilah materi, menyerah, tawar remis (implementasi sendiri) ===== -->
+<style id="reaStyle">
+#matBar{position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:204;width:12px;height:42vh;min-height:180px;
+ border-radius:8px;overflow:hidden;border:1.5px solid #ffd97766;background:#17110c;pointer-events:none;box-shadow:0 4px 14px #0009}
+#matBarFill{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(180deg,#fff8e7,#e8dcc0);transition:height .45s ease}
+#matBarLabel{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:9px;font-weight:800;color:#7a5b12;writing-mode:vertical-rl}
+body:not(.playing) #matBar{display:none}
+#setResign{background:#5a1f1f!important;color:#ffd9d9!important}
+#setDraw{background:#1f3a5a!important;color:#d9ecff!important}
+</style>
+<script>
+(function(){
+"use strict";
+const $r=id=>document.getElementById(id);
+const hud=$r('hud');
+let bar=null,fill=null,label=null,lastPct=-1;
+if(hud){bar=document.createElement('div');bar.id='matBar';bar.title='Keunggulan materi';
+ fill=document.createElement('div');fill.id='matBarFill';
+ label=document.createElement('div');label.id='matBarLabel';label.textContent='MATERI';
+ bar.appendChild(fill);bar.appendChild(label);hud.appendChild(bar)}
+function updateMat(){
+ try{
+  if(!bar||typeof capturedLists!=='function')return;
+  const d=capturedLists().diff; /* + = Putih unggul materi */
+  const pct=Math.max(4,Math.min(96,50+d*4));
+  if(pct!==lastPct){lastPct=pct;fill.style.height=pct+'%';
+   label.textContent=d===0?'MATERI SEIMBANG':('MATERI '+(d>0?'PUTIH +'+d:'HITAM +'+(-d)))}
+ }catch(e){}
+}
+/* tombol menyerah & tawar remis di pengaturan, pola standar situs catur */
+const panel=document.querySelector('.setPanel .grid');
+let btnResign=null,btnDraw=null,armResign=0,armDraw=0,manualOver=false;
+function closeSettings(){const sh=$r('settingsSheet');if(sh)sh.classList.remove('show','open')}
+function finishManual(title,text,sound){
+ manualOver=true;
+ try{gameOver=true;thinking=false}catch(e){}
+ try{if(window.__arena&&__arena.running&&$r('arenaPause'))$r('arenaPause').click()}catch(e){}
+ closeSettings();
+ const rn=$r('resultNames');
+ if(window.__players&&rn)rn.textContent='♔ Putih: '+__players.name('w')+'   •   ♚ Hitam: '+__players.name('b');
+ $r('resultTitle').textContent=title;
+ $r('resultText').textContent=text;
+ $r('resultModal').classList.add('show');
+ try{if(window.__chessSound)__chessSound.play(sound)}catch(e){}
+ try{render()}catch(e){}
+}
+function myColor(){
+ try{
+  if(typeof mode!=='undefined'&&mode==='cpu')return human;
+  const wv=$r('arenaWhite')?$r('arenaWhite').value:'',bv=$r('arenaBlack')?$r('arenaBlack').value:'';
+  if(wv==='human'&&bv!=='human')return 'w';
+  if(bv==='human'&&wv!=='human')return 'b';
+ }catch(e){}
+ return state.turn;
+}
+if(panel){
+ btnResign=document.createElement('button');btnResign.id='setResign';btnResign.type='button';btnResign.textContent='🏳️ Menyerah';
+ btnDraw=document.createElement('button');btnDraw.id='setDraw';btnDraw.type='button';btnDraw.textContent='🤝 Tawar Remis';
+ panel.appendChild(btnResign);panel.appendChild(btnDraw);
+ btnResign.onclick=function(){
+  const st=E.gameStatus(state);if(st.over||manualOver)return;
+  if(Date.now()-armResign>4000){armResign=Date.now();btnResign.textContent='🏳️ Yakin menyerah? Ketuk lagi';return}
+  armResign=0;btnResign.textContent='🏳️ Menyerah';
+  const me=myColor(),win=me==='w'?'b':'w';
+  const winName=window.__players?__players.name(win):(win==='w'?'Putih':'Hitam');
+  const meName=window.__players?__players.name(me):(me==='w'?'Putih':'Hitam');
+  finishManual('🏆 '+(win==='w'?'Putih':'Hitam')+' menang — '+winName.replace(/^[^\p{L}\p{N}]+/u,''),
+   meName+' menyerah. '+winName+' memenangkan permainan.','win');
+ };
+ btnDraw.onclick=function(){
+  const st=E.gameStatus(state);if(st.over||manualOver)return;
+  const me=myColor(),d=capturedLists().diff,myAdv=me==='w'?d:-d;
+  const wv=$r('arenaWhite')?$r('arenaWhite').value:'',bv=$r('arenaBlack')?$r('arenaBlack').value:'';
+  const vsAi=(typeof mode!=='undefined'&&mode==='cpu')||((wv==='human')!==(bv==='human'));
+  if(vsAi){
+   if(myAdv>=0||sans.length>=80){
+    finishManual('🤝 Remis','Tawaran remis diterima AI. Tidak ada pemenang — berbagi angka.','draw');
+   }else{
+    btnDraw.textContent='🤝 AI menolak remis';
+    setTimeout(()=>btnDraw.textContent='🤝 Tawar Remis',2600);closeSettings();
+   }
+   return;
+  }
+  if(Date.now()-armDraw>6000){armDraw=Date.now();btnDraw.textContent='🤝 Lawan setuju? Ketuk lagi';return}
+  armDraw=0;btnDraw.textContent='🤝 Tawar Remis';
+  finishManual('🤝 Remis','Remis atas kesepakatan kedua pemain. Tidak ada pemenang.','draw');
+ };
+}
+/* game baru membersihkan hasil manual */
+const again=$r('againBtn');
+if(again)again.addEventListener('click',()=>{manualOver=false});
+setInterval(()=>{if(document.body.classList.contains('playing'))updateMat()},900);
+updateMat();
+window.__rea={updateMat:()=>{updateMat();return lastPct},
+ resignReady:()=>!!btnResign,drawReady:()=>!!btnDraw,manualOver:()=>manualOver};
+})();
+</script>
+<!-- ===== /REA ===== -->
 </body></html>
