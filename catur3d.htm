@@ -2206,7 +2206,9 @@ window.__chessSound=(function(){
   else if(kind==='win'){knock(t,190,0.4,0.13);[523,659,784,1047].forEach((f,i)=>tone(t+0.1+i*0.13,f,0.14,0.28))}
   else if(kind==='draw'){knock(t,170,0.4,0.13);tone(t+0.1,440,0.12,0.25);tone(t+0.3,440,0.12,0.3)}
   else knock(t,200,0.42,0.13);}
- return{play:play,isOn:function(){return on},toggle:function(){on=!on;try{localStorage.setItem('catur3d-suara',on?'1':'0')}catch(e){}if(on)play('move');return on}};
+ function unlock(){const c=ac();if(c&&c.state==='suspended')c.resume();return !!(c&&c.state==='running')}
+ ['pointerdown','touchend','mousedown','keydown'].forEach(ev=>{try{window.addEventListener(ev,unlock,{passive:true})}catch(e){}});
+ return{play:play,unlock:unlock,isOn:function(){return on},toggle:function(){on=!on;try{localStorage.setItem('catur3d-suara',on?'1':'0')}catch(e){}if(on)play('move');return on}};
 })();
 function doMove(move){
  const san=E.moveToSAN(state,move);
@@ -2995,8 +2997,11 @@ function updateBars(){
 /* ---------- bidak termakan 3D di pinggir papan, di atas meja ---------- */
 const CAP_SCALE=0.72;
 function capSlot(captor,index){
+ /* Bidak termakan di DEPAN/BELAKANG papan (sisi pemain masing-masing),
+    bukan kiri-kanan: Putih di depan (z+), Hitam di belakang (z-),
+    berbaris di atas meja menghadap papan. */
  const side=captor==='w'?1:-1,col=index%8,row=Math.floor(index/8);
- return{x:-2.31+col*0.66,y:-0.46,z:side*(5.12+row*0.50)};
+ return{x:-3.15+col*0.90,y:-0.46,z:side*(5.02+row*0.62)};
 }
 let capGroup=null,capSig='';
 function rebuildCaptured(){
@@ -3006,7 +3011,7 @@ function rebuildCaptured(){
  if(sig===capSig&&capGroup)return;
  capSig=sig;
  if(capGroup)scene.remove(capGroup);
- capGroup=new THREE.Group();capGroup.name='bidakTermakanPinggir';
+ capGroup=new THREE.Group();capGroup.name='bidakTermakanDepanBelakang';
  const put=(list,captor)=>list.forEach((key,i)=>{
   const g=makePiece(key[0]==='w'?key[1]:key[1].toLowerCase());
   g.scale.set(16*CAP_SCALE,12.5*CAP_SCALE,16*CAP_SCALE);
