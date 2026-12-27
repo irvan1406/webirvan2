@@ -1686,12 +1686,14 @@ function capHTML(list,dv){return list.map(k=>`<img src="${SPRITES[k]}" alt="${k}
 const canvas=$('gl'),wrap=$('glWrap');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:false,powerPreference:'high-performance'});
 renderer.setClearColor(0x000000,0);
-/* Ketajaman adaptif: diam = tajam penuh (DPR asli, maks 2), bergerak = resolusi dinamis
-   yang turun hanya bila frame benar-benar lambat, naik lagi bila longgar.
+/* Ketajaman tetap: pixel ratio selalu tajam penuh (DPR asli, maks 2), termasuk saat
+   kamera berputar dan bidak jalan. Resolusi tidak diturunkan karena terlihat buram
+   di HP; kelancaran dijaga dengan beban shader ringan (tanpa clearcoat, cahaya
+   seperlunya, bayangan hanya digambar ulang saat bidak bergerak).
    Menu tidak dirender sama sekali, jadi scroll menu tidak terpengaruh. */
 const __maxAniso=Math.min(8,(renderer.capabilities&&renderer.capabilities.getMaxAnisotropy)?renderer.capabilities.getMaxAnisotropy():4);
 const __prSharp=Math.min(devicePixelRatio||1,2);
-let __prMotion=Math.min(__prSharp,innerWidth<700?1.5:2),__prNow=0,__frameAvg=16,__frameN=0,__prCooldown=0,__sharpPending=true;
+let __prMotion=__prSharp,__prNow=0,__frameAvg=16,__frameN=0,__sharpPending=true;
 function __setPR(pr){pr=Math.round(pr*100)/100;if(Math.abs(pr-__prNow)<0.01)return;__prNow=pr;renderer.setPixelRatio(pr);
  const w=wrap.clientWidth,h=wrap.clientHeight;if(w&&h)renderer.setSize(w,h,false);}
 __setPR(__prSharp);
@@ -1710,8 +1712,7 @@ function applyCamera(){
  camera.position.set(camDist*Math.sin(camPhi)*Math.sin(camTheta),camDist*Math.cos(camPhi),camDist*Math.sin(camPhi)*Math.cos(camTheta));
  camera.lookAt(0,-0.55,0);
 }
-scene.add(new THREE.HemisphereLight(0xfff6e3,0x6b4a2a,1.15));
-scene.add(new THREE.AmbientLight(0xffe8cc,0.35));
+scene.add(new THREE.HemisphereLight(0xfff6e3,0x6b4a2a,1.45));
 const sun=new THREE.DirectionalLight(0xffe3b3,2.35);
 sun.position.set(6,11,4);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
@@ -1725,11 +1726,11 @@ const MAT={
  light:new THREE.MeshStandardMaterial({color:0xe3c48c,roughness:0.5,metalness:0.02}),
  dark:new THREE.MeshStandardMaterial({color:0x7a4820,roughness:0.55,metalness:0.02}),
  frame:new THREE.MeshStandardMaterial({color:0x3d2712,roughness:0.45,metalness:0.15}),
- gold:new THREE.MeshPhysicalMaterial({color:0xc9a24d,roughness:0.35,metalness:0.55,clearcoat:0.4,clearcoatRoughness:0.35,vertexColors:true}),
- w:new THREE.MeshPhysicalMaterial({color:0xe4c893,roughness:0.3,metalness:0,clearcoat:0.65,clearcoatRoughness:0.3,vertexColors:true}),
- w2:new THREE.MeshPhysicalMaterial({color:0xc7a468,roughness:0.36,metalness:0,clearcoat:0.55,clearcoatRoughness:0.35,vertexColors:true}),
- b:new THREE.MeshPhysicalMaterial({color:0x4b3320,roughness:0.34,metalness:0,clearcoat:0.6,clearcoatRoughness:0.32,vertexColors:true}),
- b2:new THREE.MeshPhysicalMaterial({color:0x2e1e12,roughness:0.4,metalness:0,clearcoat:0.5,clearcoatRoughness:0.38,vertexColors:true}),
+ gold:new THREE.MeshStandardMaterial({color:0xc9a24d,roughness:0.32,metalness:0.55,vertexColors:true}),
+ w:new THREE.MeshStandardMaterial({color:0xe4c893,roughness:0.28,metalness:0,vertexColors:true}),
+ w2:new THREE.MeshStandardMaterial({color:0xc7a468,roughness:0.34,metalness:0,vertexColors:true}),
+ b:new THREE.MeshStandardMaterial({color:0x4b3320,roughness:0.32,metalness:0,vertexColors:true}),
+ b2:new THREE.MeshStandardMaterial({color:0x2e1e12,roughness:0.38,metalness:0,vertexColors:true}),
  felt:new THREE.MeshStandardMaterial({color:0x2e4634,roughness:1,metalness:0}),
 };
 const boardGroup=new THREE.Group();scene.add(boardGroup);
@@ -2416,16 +2417,12 @@ function loop(now){requestAnimationFrame(loop);
  if(moving||__needRender>0||__sharpPending){
   const dirty=__needRender>0;if(dirty)__needRender--;
   __lastFrameT=moving?(now||0):0;
-  if(moving){__setPR(__prMotion);__sharpPending=true}
-  else if(__sharpPending){__setPR(__prSharp);__sharpPending=false}
+  if(__sharpPending){__setPR(__prSharp);__sharpPending=false}
   if(animating||dirty)renderer.shadowMap.needsUpdate=true;
   const __rt0=performance.now();renderer.render(scene,camera);
-  /* ukur waktu render asli saat bergerak: turun hanya bila lambat, naik bila longgar */
+  /* ukur waktu render saat bergerak untuk info; resolusi tetap tajam */
   if(moving){const ms=performance.now()-__rt0;
-   __frameAvg=__frameAvg*0.82+Math.min(ms,250)*0.18;__frameN++;
-   if(__prCooldown>0)__prCooldown--;
-   else if(__frameN>10&&__frameAvg>24&&__prMotion>1){__prMotion=Math.max(1,__prMotion-0.25);__prCooldown=24;__frameN=0}
-   else if(__frameN>70&&__frameAvg<11&&__prMotion<__prSharp){__prMotion=Math.min(__prSharp,__prMotion+0.25);__prCooldown=24;__frameN=0}}
+   __frameAvg=__frameAvg*0.82+Math.min(ms,250)*0.18;__frameN++}
  }else __lastFrameT=0;
 }
 window.__renderInfo=function(){return{prSharp:__prSharp,prMotion:__prMotion,prNow:__prNow,frameAvg:Math.round(__frameAvg*10)/10,aniso:__maxAniso,canvas:[canvas.width,canvas.height],css:[wrap.clientWidth,wrap.clientHeight],dpr:devicePixelRatio}};
