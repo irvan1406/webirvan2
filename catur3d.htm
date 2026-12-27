@@ -1686,7 +1686,15 @@ function capHTML(list,dv){return list.map(k=>`<img src="${SPRITES[k]}" alt="${k}
 const canvas=$('gl'),wrap=$('glWrap');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:false,powerPreference:'high-performance'});
 renderer.setClearColor(0x000000,0);
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<700?1.25:1.5));
+/* Ketajaman adaptif: diam = tajam penuh (DPR asli, maks 2), bergerak = resolusi dinamis
+   yang turun hanya bila frame benar-benar lambat, naik lagi bila longgar.
+   Menu tidak dirender sama sekali, jadi scroll menu tidak terpengaruh. */
+const __maxAniso=Math.min(8,(renderer.capabilities&&renderer.capabilities.getMaxAnisotropy)?renderer.capabilities.getMaxAnisotropy():4);
+const __prSharp=Math.min(devicePixelRatio||1,2);
+let __prMotion=Math.min(__prSharp,innerWidth<700?1.5:2),__prNow=0,__frameAvg=16,__frameN=0,__prCooldown=0,__sharpPending=true;
+function __setPR(pr){pr=Math.round(pr*100)/100;if(Math.abs(pr-__prNow)<0.01)return;__prNow=pr;renderer.setPixelRatio(pr);
+ const w=wrap.clientWidth,h=wrap.clientHeight;if(w&&h)renderer.setSize(w,h,false);}
+__setPR(__prSharp);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 if(THREE.SRGBColorSpace!==undefined)renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;
@@ -1706,7 +1714,7 @@ scene.add(new THREE.HemisphereLight(0xfff6e3,0x6b4a2a,1.15));
 scene.add(new THREE.AmbientLight(0xffe8cc,0.35));
 const sun=new THREE.DirectionalLight(0xffe3b3,2.35);
 sun.position.set(6,11,4);sun.castShadow=true;
-sun.shadow.mapSize.set(innerWidth<700?512:1024,innerWidth<700?512:1024);
+sun.shadow.mapSize.set(1024,1024);
 sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;sun.shadow.radius=4;
 sun.shadow.camera.left=-11;sun.shadow.camera.right=11;sun.shadow.camera.top=11;sun.shadow.camera.bottom=-11;sun.shadow.camera.far=40;
 scene.add(sun);
@@ -1754,7 +1762,7 @@ const ROOM_THEMES={
 };
 function roomCanvas(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);
  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;
- if(THREE.SRGBColorSpace!==undefined)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+ if(THREE.SRGBColorSpace!==undefined)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=__maxAniso;return t}
 function wallTexture(p){return roomCanvas(576,1000,(g,w,h)=>{
  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,p.wall);gr.addColorStop(1,p.wall2);
  g.fillStyle=gr;g.fillRect(0,0,w,h);
@@ -1847,7 +1855,7 @@ function buildRoom(key){
  let wtex;
  if(p.img&&BG_IMAGES[key]){wtex=new THREE.TextureLoader().load(BG_IMAGES[key]);
   wtex.wrapS=wtex.wrapT=THREE.ClampToEdgeWrapping;wtex.repeat.set(1,1);
-  if(THREE.SRGBColorSpace!==undefined)wtex.colorSpace=THREE.SRGBColorSpace;wtex.anisotropy=2;}
+  if(THREE.SRGBColorSpace!==undefined)wtex.colorSpace=THREE.SRGBColorSpace;wtex.anisotropy=__maxAniso;}
  else{wtex=wallTexture(p);wtex.repeat.set(3,1);}
  const wallMat=new THREE.MeshStandardMaterial({map:wtex,emissive:0xffffff,emissiveMap:wtex,emissiveIntensity:0.22,roughness:0.94,metalness:0});
  const H=36,cy=-3.28+H/2;
@@ -1907,7 +1915,7 @@ function buildRoom(key){
  for(let i=0;i<90;i++){const y=Math.random()*512;g.strokeStyle='rgba('+(40+Math.random()*60|0)+','+(22+Math.random()*34|0)+',10,'+(0.16+Math.random()*0.3)+')';g.lineWidth=1+Math.random()*3;g.beginPath();g.moveTo(0,y);for(let x=0;x<=512;x+=32)g.lineTo(x,y+Math.sin(x/70+i)*4);g.stroke()}
  for(let i=0;i<7;i++){const x=Math.random()*512,y=Math.random()*512;g.strokeStyle='rgba(45,24,8,.5)';for(let r=3;r<16;r+=4){g.beginPath();g.ellipse(x,y,r*1.7,r,0.3,0,7);g.stroke()}}
  const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,2);
- if(THREE.SRGBColorSpace!==undefined)tex.colorSpace=THREE.SRGBColorSpace;
+ if(THREE.SRGBColorSpace!==undefined)tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=__maxAniso;
  const wood=new THREE.MeshStandardMaterial({map:tex,color:0xb98a5a,roughness:0.62,metalness:0.04});
  const woodDark=new THREE.MeshStandardMaterial({map:tex,color:0xd0a06a,roughness:0.7,metalness:0.03});
  const table=new THREE.Group();table.name='mejaKayu';
@@ -1935,7 +1943,7 @@ let themeBoard='klasik',themeBg='aula',themePiece='ivory';
 function canvasTex(draw){
  const cv=document.createElement('canvas');cv.width=cv.height=256;
  draw(cv.getContext('2d'),256);
- const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=__maxAniso;if(THREE.SRGBColorSpace!==undefined)t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 function woodTex(base,streak){return canvasTex((g,n)=>{
  g.fillStyle=base;g.fillRect(0,0,n,n);
@@ -2393,12 +2401,34 @@ let __lastW=0,__lastH=0;
 function resize(){
  const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
  if(w===__lastW&&h===__lastH)return;__lastW=w;__lastH=h;
- renderer.setSize(w,h,false);camera.aspect=w/h;
+ __sharpPending=true;renderer.setSize(w,h,false);camera.aspect=w/h;
  camera.fov=camera.aspect<0.7?58:camera.aspect<1?50:42;
  camera.updateProjectionMatrix();
 }
 addEventListener('resize',()=>{resize();if(window.__dirty)__dirty()});resize();
-let __needRender=30;window.__dirty=function(){__needRender=30};function loop(){requestAnimationFrame(loop);if(!document.body.classList.contains('playing'))return;const ct=camTheta,cp=camPhi,cd=camDist;applyCamera();const camMoving=Math.abs(camTheta-ct)+Math.abs(camPhi-cp)+Math.abs(camDist-cd)>0.00005;if(camMoving||animating||__needRender>0){const dirty=__needRender>0;if(dirty)__needRender--;if(animating||dirty)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera)}}
+let __needRender=30;window.__dirty=function(){__needRender=30;__sharpPending=true};
+let __lastFrameT=0;
+function loop(now){requestAnimationFrame(loop);
+ if(!document.body.classList.contains('playing')){__lastFrameT=0;return}
+ const ct=camTheta,cp=camPhi,cd=camDist;applyCamera();
+ const camMoving=Math.abs(camTheta-ct)+Math.abs(camPhi-cp)+Math.abs(camDist-cd)>0.0008;
+ const moving=camMoving||animating;
+ if(moving||__needRender>0||__sharpPending){
+  const dirty=__needRender>0;if(dirty)__needRender--;
+  __lastFrameT=moving?(now||0):0;
+  if(moving){__setPR(__prMotion);__sharpPending=true}
+  else if(__sharpPending){__setPR(__prSharp);__sharpPending=false}
+  if(animating||dirty)renderer.shadowMap.needsUpdate=true;
+  const __rt0=performance.now();renderer.render(scene,camera);
+  /* ukur waktu render asli saat bergerak: turun hanya bila lambat, naik bila longgar */
+  if(moving){const ms=performance.now()-__rt0;
+   __frameAvg=__frameAvg*0.82+Math.min(ms,250)*0.18;__frameN++;
+   if(__prCooldown>0)__prCooldown--;
+   else if(__frameN>10&&__frameAvg>24&&__prMotion>1){__prMotion=Math.max(1,__prMotion-0.25);__prCooldown=24;__frameN=0}
+   else if(__frameN>70&&__frameAvg<11&&__prMotion<__prSharp){__prMotion=Math.min(__prSharp,__prMotion+0.25);__prCooldown=24;__frameN=0}}
+ }else __lastFrameT=0;
+}
+window.__renderInfo=function(){return{prSharp:__prSharp,prMotion:__prMotion,prNow:__prNow,frameAvg:Math.round(__frameAvg*10)/10,aniso:__maxAniso,canvas:[canvas.width,canvas.height],css:[wrap.clientWidth,wrap.clientHeight],dpr:devicePixelRatio}};
 if(load()){legalCache=E.legalMoves(state)}else legalCache=E.legalMoves(state);
 camDist=camDistT=defaultDist();
 if(flipped)camTheta=camThetaT=Math.PI;
@@ -2526,7 +2556,7 @@ html.no-help .sq .dot,html.no-help .sq .ring{display:none!important}
   arrow.style.display='block';
  }
  function tick(){
-  if(!on)return;
+  if(!on||document.body.classList.contains('puzzle')||document.body.classList.contains('analysis')){hint.classList.remove('show');if(arrow)arrow.style.display='none';return}
   var s=window.__beginnerState;if(!s||!s.state||!s.E)return;
   var humanTurn=s.mode==='2p'||s.state.turn===s.human;
   if(!humanTurn||s.thinking||s.gameOver){hint.classList.remove('show');if(arrow)arrow.style.display='none';return}
@@ -3780,7 +3810,16 @@ async function reviewAll(){
 }
 
 /* ---------- masuk/keluar analisis ---------- */
-function enterAnalysis(){
+let preAnalysis=null;
+function enterAnalysis(autoReview){
+ if(!anOn&&!document.body.classList.contains('puzzle')){
+  preAnalysis={fen:E.toFEN(state),sans:sans.slice(),
+   hist:history.map(h=>({fen:E.toFEN(h.state),san:h.san})),
+   mode,human,flipped,playing:document.body.classList.contains('playing'),
+   aw:$x('arenaWhite')?$x('arenaWhite').value:null,
+   ab:$x('arenaBlack')?$x('arenaBlack').value:null,
+   lastMove:lastMove?JSON.parse(JSON.stringify(lastMove)):null};
+ }
  if(window.__arena&&__arena.running&&$x('arenaPause'))$x('arenaPause').click();
  mode='2p';thinking=false;
  if($x('arenaWhite'))$x('arenaWhite').value='human';
@@ -3788,8 +3827,25 @@ function enterAnalysis(){
  document.body.classList.add('playing','analysis');anOn=true;
  snapshotFromGame();goto(idx);
  dispatchEvent(new Event('resize'));
+ if(autoReview)setTimeout(()=>{if(anOn)reviewAll()},700);
 }
-function exitAnalysis(){anOn=false;document.body.classList.remove('analysis');drawArrow('');evalToken++}
+function exitAnalysis(){anOn=false;document.body.classList.remove('analysis');drawArrow('');evalToken++;
+ /* kembalikan game yang sedang berjalan persis seperti sebelum analisis */
+ if(preAnalysis&&!document.body.classList.contains('puzzle')){
+  const pre=preAnalysis;preAnalysis=null;
+  state=E.fromFEN(pre.fen);sans=pre.sans;
+  history=pre.hist.map(h=>({state:E.fromFEN(h.fen),san:h.san}));
+  state.historyKeys=history.map(h=>E.positionKey(h.state)).concat([E.positionKey(state)]);
+  mode=pre.mode;human=pre.human;flipped=pre.flipped;lastMove=pre.lastMove;
+  selected=null;thinking=false;gameOver=E.gameStatus(state).over;
+  legalCache=E.legalMoves(state);
+  if(pre.aw&&$x('arenaWhite'))$x('arenaWhite').value=pre.aw;
+  if(pre.ab&&$x('arenaBlack'))$x('arenaBlack').value=pre.ab;
+  if(!pre.playing)document.body.classList.remove('playing');
+  render();dispatchEvent(new Event('resize'));
+  if(pre.playing&&!gameOver&&typeof maybeCpu==='function')setTimeout(()=>maybeCpu(),350);
+  toast(pre.playing?'Balik ke game, posisinya utuh':'Analisis ditutup');
+ }}
 $x('anClose').onclick=exitAnalysis;
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(anOn)exitAnalysis();
@@ -3913,7 +3969,7 @@ if(arenaCard){
 const setBtns=document.querySelector('#settingsSheet .setBtns');
 if(setBtns){
  const b=document.createElement('button');b.type='button';b.id='setAnalysis';b.textContent='Analisis';
- b.onclick=()=>{$x('settingsSheet').classList.remove('open');enterAnalysis()};
+ b.textContent='Analisis (game tetap utuh)';b.onclick=()=>{$x('settingsSheet').classList.remove('open');enterAnalysis()};
  setBtns.appendChild(b);
  const b2=document.createElement('button');b2.type='button';b2.id='setMode2d';
  b2.textContent='Mode 2D / 3D';
@@ -3923,7 +3979,7 @@ if(setBtns){
 const resultRow=document.querySelector('#resultModal .row');
 if(resultRow){
  const b=document.createElement('button');b.type='button';b.id='resultAnalysis';b.textContent='Analisis';
- b.onclick=()=>{$x('resultModal').classList.remove('show');enterAnalysis()};
+ b.textContent='Analisis + Nilai Langkah';b.onclick=()=>{$x('resultModal').classList.remove('show');enterAnalysis(true)};
  resultRow.appendChild(b);
 }
 document.addEventListener('click',e=>{
@@ -3953,7 +4009,7 @@ function recordGame(st){
 function pgnFromSans(){let s='';sans.forEach((x,i)=>{if(i%2===0)s+=(i/2+1)+'. ';s+=x+' '});return s.trim()}
 const origShowResult=window.__showResult;
 if(origShowResult)window.__showResult=function(st){st=st||E.gameStatus(state);
- try{if(st.over&&!anOn)recordGame(st)}catch(e){}return origShowResult(st)};
+ try{if(st.over&&!anOn&&!document.body.classList.contains('puzzle'))recordGame(st)}catch(e){}return origShowResult(st)};
 const origReview=reviewAll;
 reviewAll=async function(){await origReview();
  try{const r=window.__lastReview;if(!r)return;
@@ -3985,7 +4041,7 @@ function drawClocks(){
 }
 setInterval(()=>{
  const now=Date.now(),dt=now-lastTick;lastTick=now;
- if(!clockOn||anOn||gameOver||!document.body.classList.contains('playing'))return;
+ if(!clockOn||anOn||gameOver||document.body.classList.contains('puzzle')||!document.body.classList.contains('playing'))return;
  if(typeof mode!=='undefined'&&mode==='arena')return;
  clock[state.turn]-=dt;
  if(clock[state.turn]<=0){clock[state.turn]=0;clockOn=false;gameOver=true;
@@ -4156,7 +4212,7 @@ document.addEventListener('DOMContentLoaded',function(){
   'white-space:nowrap;overflow-x:auto';
  document.body.appendChild(mv);
  setInterval(()=>{
-  const show=mode2d&&document.body.classList.contains('playing')&&!anOn;
+  const show=mode2d&&document.body.classList.contains('playing')&&!anOn&&!document.body.classList.contains('puzzle');
   mv.style.display=show?'block':'none';
   if(show){const t=pgnFromSans()||'Belum ada langkah.';
    if(mv.textContent!==t){mv.textContent=t;mv.scrollLeft=mv.scrollWidth}}
@@ -4166,6 +4222,288 @@ window.__stats=()=>stats;
 
 window.__analysis={enter:enterAnalysis,exit:exitAnalysis,goto,review:reviewAll,set2d:setMode2d,
  state:()=>({on:anOn,idx,snaps:snaps.length,classes:classes.slice(),mode2d,best:bestUci})};
+})();
+</script>
+
+<style id="puzzleStyle">
+#puzzlePanel{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:235;
+ display:none;background:#241a12f2;border:1px solid #463627;border-radius:14px;color:#f5ead2;
+ padding:12px 14px;box-shadow:0 10px 30px #000a}
+body.playing.puzzle #puzzlePanel{display:block}
+body.playing.mode2d.puzzle #board2d{padding-bottom:218px}
+body.playing.mode2d.puzzle #board2dInner{width:min(96vw,calc(100dvh - 500px))}
+#puzzlePanel h2{font-size:17px;margin:0 0 2px}
+#pzMeta{font-size:13px;color:}
+#pzMeta{font-size:13px;color:#c9b896}
+#pzFeed{min-height:22px;font-size:15px;font-weight:700;margin:6px 0}
+#pzFeed.ok{color:#8fd07a}#pzFeed.bad{color:#f0927a}
+.pzRow{display:flex;gap:8px;flex-wrap:wrap}
+.pzRow button{flex:1;min-height:46px;border-radius:10px;border:1px solid #5a4630;background:#332619;color:#f5ead2;font-weight:700}
+.pzRow button.primary{background:#5d7d2e;border-color:#5d7d2e;color:#fff}
+@keyframes pzShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#puzzlePanel.shake{animation:pzShake .28s ease}
+@media(prefers-reduced-motion:reduce){#puzzlePanel.shake{animation:none}}
+</style>
+<div id="puzzlePanel" aria-label="Panel teka-teki">
+ <h2 id="pzTitle">Teka-teki</h2>
+ <div id="pzMeta"></div>
+ <div id="pzFeed"></div>
+ <div class="pzRow">
+  <button type="button" id="pzHint">Petunjuk</button>
+  <button type="button" id="pzSolution">Solusi</button>
+  <button type="button" id="pzRestart">Ulang</button>
+  <button type="button" id="pzNext" class="primary" style="display:none">Berikutnya</button>
+  <button type="button" id="pzExit">Keluar</button>
+ </div>
+</div>
+<script>
+(function(){
+"use strict";
+const $z=id=>document.getElementById(id);
+const toast=m=>{if(window.__toast)__toast(m)};
+/* Posisi buatan sendiri untuk Catur Irvan, solusi terverifikasi mesin catur kami.
+   [rating, judul, tujuan, petunjuk tema, FEN, solusi UCI bergantian pemain-lawan] */
+const PUZZLES=[
+[600,'Baris Belakang','Mat dalam 1','Raja lawan terjebak pionnya sendiri','6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',['a1a8']],
+[650,'Raja Menjaga','Mat dalam 1','Rajamu bantu menutup jalan lolos','7k/8/6K1/8/8/8/8/R7 w - - 0 1',['a1a8']],
+[700,'Ratu di Samping Raja','Mat dalam 1','Ratu mendekat, dilindungi raja','7k/5Q2/6K1/8/8/8/8/8 w - - 0 1',['f7g7']],
+[800,'Kuda Terakhir','Mat dalam 1','Kuda melompat ke petak yang tak bisa dimakan','6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1',['g5f7']],
+[800,'Serangan f7','Mat dalam 1','Petak f7 hanya dijaga raja','r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1',['h5f7']],
+[850,'Diagonal Terbuka','Mat dalam 1 untuk Hitam','Diagonal ke raja putih terbuka','rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 1',['d8h4']],
+[900,'Promosi Mat','Mat dalam 1','Pion jadi ratu dengan skak','8/6Pk/4B3/6K1/8/8/8/8 w - - 0 1',['g7g8q']],
+[1000,'Kuda Terpaku','Menangkan bidak','Kuda lawan terpaku ke rajanya','4k3/8/2n5/1B1P4/8/8/8/4K3 w - - 0 1',['d5c6']],
+[1000,'Garpu Pion','Menangkan ratu','Satu pion menyerang dua bidak besar','8/4k1q1/8/5P2/8/8/8/4K3 w - - 0 1',['f5f6','e7d6','f6g7']],
+[1100,'Tusukan Gajah','Menangkan ratu','Skak dulu, ratu di belakang raja','7q/6k1/8/8/8/8/1B6/6K1 w - - 0 1',['b2a1','g7h6','a1h8']],
+[1200,'Garpu Kuda','Menangkan ratu','Kuda skak sambil menyerang ratu','2q3k1/8/8/5N2/8/8/8/6K1 w - - 0 1',['f5e7','g8h8','e7c8']],
+[1300,'Serangan Terbuka','Menangkan ratu','Kuda minggir, benteng membuka skak','3qk3/8/8/4N3/8/8/8/4RK2 w - - 0 1',['e5f7','e8d7','f7d8']],
+[1400,'Tangga Dua Benteng','Mat dalam 2','Satu benteng menutup baris 7','7k/8/8/8/8/8/R7/1R4K1 w - - 0 1',['a2a7','h8g8','b1b8']],
+[1450,'Pengorbanan Benteng','Mat dalam 2','Benteng dikorbankan, benteng kedua menyelesaikan','6k1/2b2ppp/8/8/8/8/3R1PPP/3R2K1 w - - 0 1',['d1d8','c7d8','d2d8']],
+[1500,'Mat Sesak','Mat dalam 2','Ratu dikorbankan, kuda menutup semua','5r1k/6pp/4Q2N/8/8/8/8/6K1 w - - 0 1',['e6g8','f8g8','h6f7']],
+[1600,'Hancurkan Penjaga f7','Mat dalam 3','Ratu dan benteng bergantian menghantam f7','5rk1/5ppp/8/8/8/8/5QPP/5RK1 w - - 0 1',['f2f7','f8f7','f1f7','g8h8','f7f8']],
+[1700,'Jebakan Kuda','Mat dalam 3','Kuda dikorbankan, gajah dan kuda menyelesaikan','rnbqkn1r/ppp2p1p/2Pp2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 1',['f3e5','g4d1','c4f7','e8e7','c3d5']],
+];
+const LS='catur-irvan-puzzle';
+let prof={rating:1000,streak:0,bestStreak:0,solved:0,tried:0,points:0,last:-1};
+try{Object.assign(prof,JSON.parse(localStorage.getItem(LS))||{})}catch(e){}
+function saveProf(){try{localStorage.setItem(LS,JSON.stringify(prof))}catch(e){}}
+let pz=null,idx=0,mistakes=0,hintLevel=0,finished=false,counted=false,prevGame=null,autoBusy=false,shownSolution=false;
+function playerColor(){return pz[4].split(' ')[1]}
+function isMateGoal(){return /Mat/.test(pz[2])}
+function feed(txt,cls){const f=$z('pzFeed');f.textContent=txt;f.className=cls||''}
+function meta(){
+ $z('pzTitle').textContent='Teka-teki: '+pz[1];
+ $z('pzMeta').textContent=pz[2]+' · kamu '+(playerColor()==='w'?'Putih':'Hitam')+
+  ' · rating teka-teki '+pz[0]+' · ratingmu '+prof.rating+' · streak '+prof.streak+' · skor '+prof.points;
+}
+function pickPuzzle(){
+ let best=0,bd=1e9;
+ PUZZLES.forEach((p,i)=>{if(i===prof.last)return;
+  const d=Math.abs(p[0]-prof.rating)+Math.random()*120;
+  if(d<bd){bd=d;best=i}});
+ prof.last=best;saveProf();return best;
+}
+function setup(i){
+ pz=PUZZLES[i];idx=0;mistakes=0;hintLevel=0;finished=false;counted=false;shownSolution=false;autoBusy=false;
+ mode='2p';human=playerColor();flipped=human==='b';
+ state=E.fromFEN(pz[4]);history=[];sans=[];selected=null;lastMove=null;
+ thinking=false;gameOver=false;legalCache=E.legalMoves(state);
+ const rm=$z('resultModal');if(rm)rm.classList.remove('show');
+ document.body.classList.add('playing','puzzle');
+ $z('pzNext').style.display='none';
+ meta();feed('Giliranmu. '+pz[2]+'.');
+ render();if(typeof resetCamera==='function')resetCamera();
+ dispatchEvent(new Event('resize'));
+ setTimeout(()=>dispatchEvent(new Event('resize')),350);
+}
+function startPuzzle(){
+ if(!document.body.classList.contains('puzzle')){
+  prevGame={fen:E.toFEN(state),sans:sans.slice(),
+   hist:history.map(h=>({fen:E.toFEN(h.state),san:h.san})),
+   mode,human,flipped,playing:document.body.classList.contains('playing')};
+ }
+ if(window.__arena&&__arena.running&&$z('arenaPause'))$z('arenaPause').click();
+ if(window.__fs&&!__fs.isOn())__fs.enter();
+ setup(pickPuzzle());
+}
+function exitPuzzle(){
+ document.body.classList.remove('puzzle','playing');
+ if(window.__fs&&__fs.isOn())__fs.exit();
+ if(prevGame){
+  state=E.fromFEN(prevGame.fen);sans=prevGame.sans;
+  history=prevGame.hist.map(h=>({state:E.fromFEN(h.fen),san:h.san}));
+  state.historyKeys=history.map(h=>E.positionKey(h.state)).concat([E.positionKey(state)]);
+  mode=prevGame.mode;human=prevGame.human;flipped=prevGame.flipped;
+  selected=null;lastMove=null;thinking=false;gameOver=E.gameStatus(state).over;
+  legalCache=E.legalMoves(state);prevGame=null;render();
+ }
+ dispatchEvent(new Event('resize'));
+}
+function finish(solvedByPlayer){
+ finished=true;
+ let delta=0;
+ if(!counted){
+  counted=true;prof.tried++;
+  const expected=1/(1+Math.pow(10,(pz[0]-prof.rating)/400));
+  let score=0;
+  if(solvedByPlayer&&!shownSolution){
+   score=mistakes===0&&hintLevel<2?1:(mistakes<=1&&hintLevel<3?0.7:0.45);
+   prof.solved++;prof.streak++;prof.bestStreak=Math.max(prof.bestStreak,prof.streak);
+   prof.points+=Math.round(pz[0]/10*(mistakes?0.6:1));
+  }else prof.streak=0;
+  delta=Math.round(32*(score-expected));
+  prof.rating=Math.max(100,prof.rating+delta);saveProf();
+ }
+ meta();
+ feed(solvedByPlayer?
+  ('Selesai. Rating '+(delta>=0?'+':'')+delta+' jadi '+prof.rating+', streak '+prof.streak+'.'):
+  ('Solusinya sudah ditunjukkan. Rating '+(delta>=0?'+':'')+delta+' jadi '+prof.rating+'.'),
+  solvedByPlayer?'ok':'bad');
+ $z('pzNext').style.display='';
+ if(window.__chessSound)try{__chessSound.play(solvedByPlayer?'win':'draw')}catch(e){}
+}
+/* pencarian mat paksa untuk menerima jalan mat lain yang sama benarnya */
+function forcesMate(st,n){
+ if(n<=0)return false;
+ for(const m of E.legalMoves(st)){
+  const s2=E.applyMove(st,m),gs=E.gameStatus(s2);
+  if(gs.checkmate)return true;
+  if(n>1&&!gs.over){const rs=E.legalMoves(s2);
+   if(rs.length&&rs.every(r=>forcesMate(E.applyMove(s2,r),n-1)))return true;}
+ }
+ return false;
+}
+function pieceCount(st){return st.board.flat().filter(Boolean).length}
+const origDoMove=doMove,origTap=tapSquare;
+function afterPlayerMove(){
+ setTimeout(()=>{if(!finished&&idx>=pz[5].length)finish(true)},3000);
+ const wait=setInterval(()=>{
+  if(animating)return;clearInterval(wait);
+  const gs=E.gameStatus(state);
+  if(gs.checkmate||idx>=pz[5].length){finish(true);return}
+  /* balasan lawan otomatis */
+  autoBusy=true;
+  let replyUci=pz[5][idx];
+  let reply=E.legalMoves(state).find(m=>E.moveToUCI(m)===replyUci);
+  if(!reply){ /* jalan lain yang benar: pilih balasan yang masih bisa dimatikan */
+   const remain=Math.ceil((pz[5].length-idx)/2);
+   reply=E.legalMoves(state).find(m=>forcesMate(E.applyMove(state,m),remain))||E.legalMoves(state)[0];
+  }
+  if(!reply){autoBusy=false;finish(true);return}
+  idx++;
+  feed('Lawan membalas '+E.moveToSAN(state,reply)+'. Lanjutkan.');
+  origDoMove(reply);
+  const wait2=setInterval(()=>{
+   if(animating)return;clearInterval(wait2);autoBusy=false;
+   if(E.gameStatus(state).checkmate||idx>=pz[5].length)finish(true);
+   else feed('Bagus, lanjutkan. '+pz[2]+'.','ok');
+  },120);
+ },120);
+}
+doMove=function(move){
+ if(!document.body.classList.contains('puzzle')||autoBusy||shownSolution){origDoMove(move);return}
+ if(finished||state.turn!==playerColor())return;
+ const uci=E.moveToUCI(move);
+ const expected=pz[5][idx];
+ let ok=uci===expected;
+ if(!ok){
+  const s2=E.applyMove(state,move);
+  if(E.gameStatus(s2).checkmate)ok=true;
+  else if(isMateGoal()&&pieceCount(state)<=12){
+   const remain=Math.ceil((pz[5].length-idx)/2);
+   if(remain>1){const rs=E.legalMoves(s2);
+    if(rs.length&&rs.every(r=>forcesMate(E.applyMove(s2,r),remain-1)))ok=true;}
+  }
+ }
+ if(!ok){
+  mistakes++;selected=null;render();
+  feed('Belum tepat, coba lagi. Petunjuk bisa membantu.','bad');
+  const panel=$z('puzzlePanel');panel.classList.remove('shake');void panel.offsetWidth;panel.classList.add('shake');
+  if(window.__chessSound)try{__chessSound.play('draw')}catch(e){}
+  return;
+ }
+ idx++;
+ feed('Benar: '+E.moveToSAN(state,move)+'.','ok');
+ origDoMove(move);
+ afterPlayerMove();
+};
+tapSquare=function(r,c){
+ if(document.body.classList.contains('puzzle')&&(finished||autoBusy||shownSolution))return;
+ origTap(r,c);
+};
+$z('pzHint').onclick=()=>{
+ if(!pz||finished)return;
+ hintLevel=Math.min(3,hintLevel+1);
+ const u=pz[5][idx];
+ if(hintLevel===1)feed('Petunjuk: '+pz[3]+'.');
+ else if(hintLevel===2&&u){
+  selected={r:8-+u[1],c:'abcdefgh'.indexOf(u[0])};legalCache=E.legalMoves(state);render();
+  feed('Petunjuk: bidak di '+u.slice(0,2)+' yang jalan.');
+ }else if(u){
+  const m=E.legalMoves(state).find(x=>E.moveToUCI(x)===u);
+  feed('Petunjuk: langkahnya '+(m?E.moveToSAN(state,m):u)+'.');
+ }
+};
+$z('pzSolution').onclick=()=>{
+ if(!pz||finished||shownSolution)return;
+ shownSolution=true;autoBusy=true;
+ feed('Solusi dimainkan untukmu. Tonton urutannya.');
+ const step=()=>{
+  if(idx>=pz[5].length||E.gameStatus(state).over){autoBusy=false;finish(false);return}
+  const m=E.legalMoves(state).find(x=>E.moveToUCI(x)===pz[5][idx]);
+  if(!m){autoBusy=false;finish(false);return}
+  idx++;origDoMove(m);
+  const w=setInterval(()=>{if(!animating){clearInterval(w);setTimeout(step,350)}},120);
+ };
+ step();
+};
+$z('pzRestart').onclick=()=>{if(pz)setup(PUZZLES.indexOf(pz))};
+$z('pzNext').onclick=()=>setup(pickPuzzle());
+$z('pzExit').onclick=exitPuzzle;
+
+/* kartu menu Teka-teki + tombol Analisis di HUD saat bermain */
+document.addEventListener('DOMContentLoaded',function(){
+ const analysisCard=document.querySelector('.modeCard[data-kind="analysis"]');
+ const arenaCard=document.querySelector('.modeCard[data-kind="arena"]');
+ const anchor=analysisCard||arenaCard;
+ if(anchor){
+  const card=document.createElement('button');card.className='modeCard';card.type='button';card.dataset.kind='puzzle';
+  card.innerHTML='<span class="ic"><svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.3 2.2H8.7c-.2-.9-.6-1.6-1.3-2.2A6 6 0 0 1 12 3z"/></svg></span>'+
+   '<span><b>Teka-teki</b><span>Mat dan taktik, rating naik turun, petunjuk bertingkat</span></span>';
+  anchor.after(card);
+  const cfg=document.createElement('div');cfg.className='menuPanel';cfg.id='cfgPuzzle';cfg.style.display='none';
+  cfg.innerHTML='<p class="note" style="margin:0" id="pzCfgNote"></p>';
+  const cfgA=$z('cfgAnalysis');if(cfgA)cfgA.after(cfg);
+  let puzzleSel=false;
+  const showCfg=()=>{$z('pzCfgNote').textContent='Ratingmu '+prof.rating+', streak '+prof.streak+
+   ' (terbaik '+prof.bestStreak+'), selesai '+prof.solved+' dari '+prof.tried+' teka-teki, skor '+prof.points+
+   '. Teka-teki dipilih dekat ratingmu. Papan mengikuti pilihan 2D/3D-mu.'};
+  card.onclick=()=>{
+   puzzleSel=true;showCfg();
+   document.querySelectorAll('.modeCard').forEach(b=>b.classList.toggle('on',b===card));
+   ['cfgCpu','cfg2p','cfgArena','cfgAnalysis'].forEach(id=>{if($z(id))$z(id).style.display='none'});
+   cfg.style.display='';
+  };
+  document.querySelectorAll('.modeCard:not([data-kind="puzzle"])').forEach(b=>
+   b.addEventListener('click',()=>{puzzleSel=false;cfg.style.display='none'}));
+  document.addEventListener('click',e=>{
+   if(puzzleSel&&e.target.closest&&e.target.closest('#startBtn')){
+    e.preventDefault();e.stopPropagation();startPuzzle();
+   }
+  },true);
+ }
+ const hudTop=document.querySelector('.hudTop');
+ if(hudTop&&window.__analysis){
+  const b=document.createElement('button');b.className='hudBtn';b.type='button';b.id='hudAnalysis';
+  b.title='Analisis (game tetap utuh)';b.setAttribute('aria-label','Analisis');
+  b.innerHTML='<svg class="icSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>';
+  b.onclick=()=>{if(document.body.classList.contains('puzzle')){toast('Keluar teka-teki dulu untuk analisis');return}
+   __analysis.enter()};
+  hudTop.appendChild(b);
+ }
+});
+window.__puzzle={start:startPuzzle,exit:exitPuzzle,profile:()=>Object.assign({},prof),
+ state:()=>({on:document.body.classList.contains('puzzle'),idx,mistakes,hintLevel,finished,
+  title:pz?pz[1]:null,expected:pz?pz[5][idx]:null})};
 })();
 </script>
 
